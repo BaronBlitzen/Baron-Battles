@@ -21,7 +21,8 @@ export const PORTRAIT_PALETTE = {
   c: '#ff8a5c', y: '#ffe8a3', // starfish coral and spots (shade: 'o' from PALETTE)
   n: '#6c7385', // light outline on black fur (Rzen)
   j: '#7ac74f', J: '#4e8a32', a: '#a8d8ea', // frog skin, frog shade, helmet glass (Kaj'ik)
-  p: '#f4a7c4', q: '#d77aa0', // pink dolphin and its shade (Fiona)};
+  p: '#f4a7c4', q: '#d77aa0', // pink dolphin and its shade (Fiona)
+};
 
 export const PORTRAIT_SIZE = 24;
 
