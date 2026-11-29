@@ -5,7 +5,7 @@ import { escapeHtml } from '../../supabase.js';
 import {
   FACTIONS, FACTION_ORDER, WEAPONS, SHIPS, SCENARIOS, TIMING, ZONES, MISSIONS, FLEET, STANCES,
   CRITICALS, CRIT_POOL, SQUADRONS, SQUADRON_ROLES, SQUAD_ORDERS, HIT, SPECIALS, BATTLE_SIZES, CAPTAINS, diceColor,
-  UPGRADES, MISSILE, RANGE_BANDS,
+  UPGRADES, MISSILE, RANGE_BANDS, STATION_RULES,
 } from './data.js';
 import {
   classOf, shipDef, simulateMove, sanitizeMovePlan, defaultMovePlan, sanitizeFirePlan,
@@ -19,6 +19,7 @@ import {
   launchSpot, canDock, mineSpot, sanitizeHold, sizeRules, sizeForPlayers,
   squadBuyProblem, killValue, applySquadHits, critOnOf, boostCap,
   captainOf, captainProblem, maxHull, regenZone, weaponRepeats, unitName, sanitizeRotate, rotatedShip,
+  stationPoints, stationShare,
 } from './rules.js';
 import { spriteCanvas, spriteSize } from './sprites.js';
 import { faceImg } from './portraits.js';
@@ -65,10 +66,10 @@ const publicShip = (s) => ({
 });
 
 // Position and heading are set by deploy().
-function makeShip(id, type, owner, captain = null, mods = []) {
+function makeShip(id, type, owner, captain = null, mods = [], faction = null) {
   const def = SHIPS[type];
   const s = {
-    id, type, faction: def.faction, owner, x: 0, y: 0, heading: 0, captain: CAPTAINS[captain] ? captain : null,
+    id, type, faction: def.faction || faction, owner, x: 0, y: 0, heading: 0, captain: CAPTAINS[captain] ? captain : null,
     mods: (mods || []).filter((m) => UPGRADES[m]?.ships.includes(type)),
     speed: def.speed[0], hull: def.hull, shields: { ...def.shields }, alive: true, specialUsed: 0,
   };
@@ -109,11 +110,18 @@ function deploy(ships, factions, scenario) {
     edges[f] = taken.includes('west') ? 'east' : 'west';
   }
   for (const f of factions) {
-    const mine = ships.filter((s) => s.faction === f);
+    const all = ships.filter((s) => s.faction === f);
+    const station = all.find((s) => SHIPS[s.type].station);
+    const mine = all.filter((s) => s !== station);
     const west = edges[f] === 'west';
+    const atDepth = (d) => (west ? d : scenario.map.w - d);
+    // A station sits in the middle of its side; its escorts start above and below it.
+    const gap = station ? STATION_RULES.gap : 0;
+    if (station) Object.assign(station, { x: atDepth(STATION_RULES.x), y: scenario.map.h / 2, heading: west ? 0 : 180 });
     mine.forEach((s, i) => {
-      s.x = west ? scenario.deployDepth : scenario.map.w - scenario.deployDepth;
-      s.y = Math.round(((i + 0.5) * scenario.map.h * 100) / mine.length) / 100;
+      const y = ((i + 0.5) * (scenario.map.h - gap)) / mine.length;
+      s.x = atDepth(scenario.deployDepth);
+      s.y = Math.round((y > (scenario.map.h - gap) / 2 ? y + gap : y) * 100) / 100;
       s.heading = west ? 0 : 180;
     });
   }
@@ -172,6 +180,11 @@ export function start({ container, players, setPhoneState, onExit }) {
   const fleets = {}; // playerId -> [{ type, wing: [squadron types] }], in buying order (setup only)
   const surrender = {}; // playerId -> true while their Surrender tap stands
   let mission = 'battle';
+  // Station Assault: which side defends, who commands the station and its hangar squadrons. The
+  // picks may be stale (that player left the side); defender() / commander() give the real ones.
+  let defenderPick = null;
+  let commanderPick = null;
+  let hangar = { faction: null, types: [] };
 
   let ships = []; // filled in when the battle starts
   let phoneShips = null; // what phones see while the TV is still animating
@@ -207,6 +220,7 @@ export function start({ container, players, setPhoneState, onExit }) {
   let rollPublic = null; // the dice rows phones show (kept through the Fire animation)
   let result = null;
   let battleFactions = [];
+  let battleDefender = null; // Station Assault: the side with the station
 
   // ---------- DOM ----------
   container.innerHTML = `
@@ -278,8 +292,27 @@ export function start({ container, players, setPhoneState, onExit }) {
   const required = () => order.filter((id) => online.has(id) && shipsOf(id).length > 0);
 
   // ----- Fleet building -----
-  const shareOf = (id) => pointShare(playersOn(teams[id]).length, sizeRules(size).sidePoints);
-  const spentOf = (id) => fleetCost(fleets[id] || []);
+  const stationMode = () => mission === 'station';
+  const usedFactions = () => FACTION_ORDER.filter((f) => playersOn(f).length > 0);
+  const defender = () => {
+    if (!stationMode()) return null;
+    const used = usedFactions();
+    return used.includes(defenderPick) ? defenderPick : used[0] || null;
+  };
+  const commander = () => {
+    const list = defender() ? playersOn(defender()) : [];
+    return list.includes(commanderPick) ? commanderPick : list[0] || null;
+  };
+  const hangarTypes = () => (stationMode() && hangar.faction === defender() ? hangar.types : []);
+  const hangarCost = (id) => (id === commander() ? fleetCost([{ type: '', wing: hangarTypes() }]) : 0);
+  const sidePointsOf = (f) => (stationMode() ? stationPoints(size, f === defender()) : sizeRules(size).sidePoints);
+  const shareFor = (id, f) => (f && f === defender()
+    ? stationShare(sidePointsOf(f), playersOn(f).length, id === commander())
+    : pointShare(playersOn(f).length, sidePointsOf(f)));
+  const shareOf = (id) => shareFor(id, teams[id]);
+  // What's left of a player's share for ships (the commander's hangar comes out of it first).
+  const shipShareOf = (id) => shareOf(id) - hangarCost(id);
+  const spentOf = (id) => fleetCost(fleets[id] || []) + hangarCost(id);
   const teamShipCount = (f) => playersOn(f).reduce((n, id) => n + (fleets[id] || []).length, 0);
   const overBudget = (id) => teams[id] && spentOf(id) > shareOf(id);
 
@@ -296,7 +329,9 @@ export function start({ container, players, setPhoneState, onExit }) {
     if (used.length > 2) out.push('Players must be on only 2 factions');
     else if (used.length < 2) out.push('Players must be on 2 factions, with at least one player on each');
     for (const f of used) {
-      const share = pointShare(playersOn(f).length, sizeRules(size).sidePoints);
+      // The station commander needn't buy a ship, so only the others have to afford one.
+      const buyers = playersOn(f).filter((id) => id !== commander());
+      const share = buyers.length ? shareOf(buyers[0]) : Infinity;
       const cheapest = cheapestShipCost(f);
       if (share < cheapest) {
         out.push(`${FACTIONS[f].short}: ${share} points each isn't enough for a ship (cheapest ${cheapest}). Someone please switch teams.`);
@@ -307,9 +342,9 @@ export function start({ container, players, setPhoneState, onExit }) {
     }
     const off = order.filter((id) => !online.has(id));
     if (off.length) out.push(`Waiting for ${off.map(nameOf).join(', ')} to reconnect`);
-    const noShips = order.filter((id) => teams[id] && !(fleets[id] || []).length);
+    const noShips = order.filter((id) => teams[id] && id !== commander() && !(fleets[id] || []).length);
     if (noShips.length) out.push(`No ships yet: ${noShips.map(nameOf).join(', ')}`);
-    const notReady = order.filter((id) => teams[id] && (fleets[id] || []).length && !ready[id]);
+    const notReady = order.filter((id) => teams[id] && ((fleets[id] || []).length || id === commander()) && !ready[id]);
     if (notReady.length) out.push(`Not ready: ${notReady.map(nameOf).join(', ')}`);
     return out;
   }
@@ -329,6 +364,10 @@ export function start({ container, players, setPhoneState, onExit }) {
       mission,
       size,
       sidePoints: sizeRules(size).sidePoints,
+      shares: phase === 'setup' ? Object.fromEntries(order.filter((id) => teams[id]).map((id) => [id, shareOf(id)])) : null,
+      defender: phase === 'setup' ? defender() : battleDefender,
+      commander: phase === 'setup' ? commander() : null,
+      hangar: phase === 'setup' ? hangarTypes() : null,
       maxShips: sizeRules(size).maxShips,
       fleets: phase === 'setup' ? Object.fromEntries(order.map((id) => [id, fleets[id] || []])) : null,
       surrender: { ...surrender },
@@ -361,10 +400,27 @@ export function start({ container, players, setPhoneState, onExit }) {
       fleets[id] = []; // ships belong to a faction, so switching sides starts a new fleet
       delete ready[id];
       recheckBudgets();
+    } else if (msg.type === 'commandStation') {
+      if (!defender() || teams[id] !== defender() || commander() === id) return;
+      commanderPick = id;
+      delete ready[id];
+      recheckBudgets();
+    } else if (msg.type === 'buyHangar') {
+      const def = SQUADRONS[msg.squadType];
+      const types = hangarTypes();
+      if (id !== commander() || def?.faction !== defender() || types.length >= SHIPS[`station_${size}`].squadrons
+        || spentOf(id) + def.cost > shareOf(id)) return;
+      hangar = { faction: defender(), types: [...types, msg.squadType] };
+      delete ready[id];
+    } else if (msg.type === 'removeHangar') {
+      const k = Number(msg.slot);
+      if (id !== commander() || !hangarTypes()[k]) return;
+      hangar = { faction: defender(), types: hangarTypes().filter((_, i) => i !== k) };
+      delete ready[id];
     } else if (msg.type === 'buy') {
       const f = teams[id];
       const mine = fleets[id] || [];
-      if (!f || buyProblem(msg.shipType, f, mine, shareOf(id), teamShipCount(f), sizeRules(size).maxShips)) return;
+      if (!f || buyProblem(msg.shipType, f, mine, shipShareOf(id), teamShipCount(f), sizeRules(size).maxShips)) return;
       fleets[id] = [...mine, { type: msg.shipType, wing: [], captain: null, wingCaptains: [], mods: [] }];
       delete ready[id];
     } else if (msg.type === 'mod') {
@@ -374,7 +430,7 @@ export function start({ container, players, setPhoneState, onExit }) {
       const i = Number(msg.index);
       const e = mine[i];
       if (!e || !upgradeChoices(e.type).includes(msg.mod)) return;
-      if (msg.on && upgradeProblem(msg.mod, mine, i, shareOf(id))) return;
+      if (msg.on && upgradeProblem(msg.mod, mine, i, shipShareOf(id))) return;
       const mods = msg.on ? [...(e.mods || []), msg.mod] : (e.mods || []).filter((m) => m !== msg.mod);
       const slots = carrierSlots(e.type, mods);
       fleets[id] = mine.map((x, j) => (j === i ? { ...x, mods, wing: x.wing.slice(0, slots), wingCaptains: (x.wingCaptains || []).slice(0, slots) } : x));
@@ -387,7 +443,7 @@ export function start({ container, players, setPhoneState, onExit }) {
       const k = squad ? Number(msg.slot) : null;
       const e = mine[i];
       if (!e || (squad && !(Number.isInteger(k) && e.wing[k]))) return;
-      if (msg.captain && captainProblem(msg.captain, mine, i, shareOf(id), k)) return;
+      if (msg.captain && captainProblem(msg.captain, mine, i, shipShareOf(id), k)) return;
       const cap = msg.captain || null;
       fleets[id] = mine.map((x, j) => {
         if (j !== i) return x;
@@ -401,7 +457,7 @@ export function start({ container, players, setPhoneState, onExit }) {
       const f = teams[id];
       const mine = fleets[id] || [];
       const i = Number(msg.index);
-      if (!f || !Number.isInteger(i) || squadBuyProblem(msg.squadType, f, mine, i, shareOf(id))) return;
+      if (!f || !Number.isInteger(i) || squadBuyProblem(msg.squadType, f, mine, i, shipShareOf(id))) return;
       fleets[id] = mine.map((e, j) => (j === i ? { ...e, wing: [...e.wing, msg.squadType], wingCaptains: [...e.wing.map((_, m) => e.wingCaptains?.[m] || null), null] } : e));
       delete ready[id];
     } else if (msg.type === 'removeSquad') {
@@ -419,7 +475,7 @@ export function start({ container, players, setPhoneState, onExit }) {
       fleets[id] = mine.filter((_, j) => j !== i);
       delete ready[id];
     } else if (msg.type === 'ready') {
-      if (msg.ready && teams[id] && (fleets[id] || []).length && !overBudget(id)) ready[id] = true;
+      if (msg.ready && teams[id] && ((fleets[id] || []).length || id === commander()) && !overBudget(id)) ready[id] = true;
       else delete ready[id];
     } else return;
     renderSetup();
@@ -429,8 +485,21 @@ export function start({ container, players, setPhoneState, onExit }) {
 
   function pickMission(id) {
     const m = MISSIONS.find((x) => x.id === id);
-    if (!m?.available || phase !== 'setup') return;
+    if (!m?.available || phase !== 'setup' || id === mission) return;
     mission = id;
+    ready = {}; // points change with the mission, so everyone confirms again
+    renderSetup();
+    pushState();
+  }
+
+  // Station Assault: tap to swap which of the two sides defends.
+  function swapDefender() {
+    const used = usedFactions();
+    if (phase !== 'setup' || used.length < 2) return;
+    defenderPick = used.find((f) => f !== defender());
+    commanderPick = null;
+    hangar = { faction: null, types: [] };
+    ready = {};
     renderSetup();
     pushState();
   }
@@ -459,7 +528,7 @@ export function start({ container, players, setPhoneState, onExit }) {
             const r = sizeRules(s.id);
             return `
             <button data-size="${s.id}" class="${s.id === size ? 'on' : ''}">
-              <b>${escapeHtml(s.name)}</b><small>${escapeHtml(s.label)} · ${r.sidePoints} points per side · ${s.map.w}×${s.map.h} map</small>
+              <b>${escapeHtml(s.name)}</b><small>${escapeHtml(s.label)} · ${stationMode() ? `attackers ${stationPoints(s.id, false)}, defenders ${stationPoints(s.id, true)} points` : `${r.sidePoints} points per side`} · ${s.map.w}×${s.map.h} map</small>
             </button>`;
           }).join('')}
         </div>
@@ -470,25 +539,31 @@ export function start({ container, players, setPhoneState, onExit }) {
             </button>`).join('')}
         </div>
         <h2>Pick a side and build your fleet on your phone</h2>
-        <p class="muted">Each side gets ${sizeRules(size).sidePoints} points, split evenly between its players. Up to ${sizeRules(size).maxShips} ships per side.</p>
+        ${stationMode() ? `
+          <p class="muted">Attackers get ${stationPoints(size, false)} points. Defenders get ${stationPoints(size, true)} points and a free battle station (${SHIPS[`station_${size}`].hull} hull). Attackers win only by destroying it.</p>
+          <div class="sb-missions"><button data-swap ${usedFactions().length < 2 ? 'disabled' : ''}>
+            <b>Defenders: ${defender() ? escapeHtml(FACTIONS[defender()].short) : '—'}</b><small>${usedFactions().length < 2 ? 'Waiting for two sides' : `Tap to swap · ${escapeHtml(nameOf(commander()))} commands the station`}</small></button></div>`
+          : `<p class="muted">Each side gets ${sizeRules(size).sidePoints} points, split evenly between its players. Up to ${sizeRules(size).maxShips} ships per side.</p>`}
         <div class="sb-factions">
           ${FACTION_ORDER.map((f) => {
             const fd = FACTIONS[f];
             const ps = playersOn(f);
-            const share = pointShare(ps.length, sizeRules(size).sidePoints);
+            const share = pointShare(ps.length, sidePointsOf(f));
+            const role = !stationMode() || !ps.length ? '' : f === defender() ? '🛰 Defending · ' : '⚔ Attacking · ';
             return `
               <div class="sb-faction ${fd.available ? '' : 'soon'}" style="--fc:${fd.color}">
                 <h3>${escapeHtml(fd.name)}</h3>
                 ${fd.available ? `<p class="muted">${escapeHtml(fd.blurb)}</p>` : ''}
                 ${fd.available ? `
-                  ${ps.length ? `<p class="sb-share">${share} points each · ${teamShipCount(f)}/${sizeRules(size).maxShips} ships</p>` : ''}
+                  ${ps.length ? `<p class="sb-share">${role}${f === defender() && ps.length > 1 ? `${sidePointsOf(f)} points (commander gets a half share)` : `${share} points each`} ·${teamShipCount(f)}/${sizeRules(size).maxShips} ships</p>` : ''}
                   <ul class="sb-plist">
                     ${ps.length ? ps.map((id) => {
                       const mine = fleets[id] || [];
                       return `<li><div class="sb-pname"><span class="dot" style="background:${colorOf(id)}"></span>${escapeHtml(nameOf(id))}
-                        <span class="sb-pts ${overBudget(id) ? 'red' : ''}">${spentOf(id)}/${share}</span>
+                        <span class="sb-pts ${overBudget(id) ? 'red' : ''}">${spentOf(id)}/${shareFor(id, f)}</span>
                         ${!online.has(id) ? '<em class="muted">offline</em>' : ready[id] ? '<b class="green">✔ Ready</b>' : ''}</div>
-                        ${mine.length ? `<div class="sb-pships">${mine.map((e) => escapeHtml(SHIPS[e.type].short) + (e.mods || []).map((m) => ` ${UPGRADES[m].icon}`).join('') + capFace(e.captain) + (e.wing.length ? ` (${e.wing.map((q, k) => escapeHtml(SQUADRONS[q].short) + capFace(e.wingCaptains?.[k])).join(', ')})` : '')).join(' · ')}</div>` : ''}</li>`;
+                        ${mine.length ? `<div class="sb-pships">${mine.map((e) => escapeHtml(SHIPS[e.type].short) + (e.mods || []).map((m) => ` ${UPGRADES[m].icon}`).join('') + capFace(e.captain) + (e.wing.length ? ` (${e.wing.map((q, k) => escapeHtml(SQUADRONS[q].short) + capFace(e.wingCaptains?.[k])).join(', ')})` : '')).join(' · ')}</div>` : ''}
+                        ${id === commander() ? `<div class="sb-pships">🛰 Station${hangarTypes().length ? ` (${hangarTypes().map((q) => escapeHtml(SQUADRONS[q].short)).join(', ')})` : ''}</div>` : ''}</li>`;
                     }).join('') : '<li class="muted">No players yet</li>'}
                   </ul>` : '<p class="sb-soon">Coming soon</p>'}
               </div>`;
@@ -500,12 +575,19 @@ export function start({ container, players, setPhoneState, onExit }) {
       </div>`;
     overlay.querySelectorAll('[data-mission]').forEach((b) => b.addEventListener('click', () => pickMission(b.dataset.mission)));
     overlay.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => pickSize(b.dataset.size)));
+    overlay.querySelector('[data-swap]')?.addEventListener('click', swapDefender);
   }
 
   function beginBattle() {
     battleFactions = FACTION_ORDER.filter((f) => playersOn(f).length > 0);
     ships = [];
     const wings = [];
+    battleDefender = defender();
+    if (battleDefender) {
+      const st = makeShip('s1', `station_${size}`, commander(), null, [], battleDefender);
+      ships.push(st);
+      if (hangarTypes().length) wings.push([st, hangarTypes(), []]);
+    }
     for (const id of order) {
       if (!battleFactions.includes(teams[id])) continue;
       for (const e of fleets[id] || []) {
@@ -515,6 +597,14 @@ export function start({ container, players, setPhoneState, onExit }) {
       }
     }
     deploy(ships, battleFactions, scenario); // players in join order, each player's ships together
+    // Rocks too close to the station (it needs room to rotate) are removed.
+    const station = ships.find((s) => SHIPS[s.type].station);
+    if (station) {
+      const room = Math.hypot(classOf(station).length, classOf(station).width) / 2 + scenario.asteroidField.gap;
+      const keep = asteroids.map((r) => Math.hypot(r.x - station.x, r.y - station.y) >= r.r + room);
+      asteroids = scenario.asteroids = asteroids.filter((_, i) => keep[i]);
+      rockShapes = rockShapes.filter((_, i) => keep[i]);
+    }
     squads = [];
     let qn = 0;
     for (const [s, types, caps] of wings) squads.push(...makeSquads(s, types, () => `q${++qn}`, caps));
@@ -534,7 +624,9 @@ export function start({ container, players, setPhoneState, onExit }) {
         <p class="eyebrow">Battle stations</p>
         <h2><span style="color:${a.color}">${escapeHtml(a.short)}</span> vs <span style="color:${b.color}">${escapeHtml(b.short)}</span></h2>
         <p>Plan in secret on your phone, then watch it all happen here.</p>
-        <p class="muted">Last fleet standing wins, or make the enemy surrender.</p>
+        <p class="muted">${battleDefender
+          ? `${escapeHtml(FACTIONS[battleDefender].short)} defends the station. Destroy it within ${FLEET.maxRounds} rounds, or the defenders win.`
+          : 'Last fleet standing wins, or make the enemy surrender.'}</p>
       </div>`;
     pushState();
   }
@@ -672,6 +764,8 @@ export function start({ container, players, setPhoneState, onExit }) {
         s.boost = { zone: z, until: round + 1 };
         if (gain) pending.push({ at: t0 + 200, shipId: s.id, zone: z, shieldLost: -gain, hullLost: 0 });
       }
+      // Reinforce (station): temporary shields on one side, for this round only.
+      if (st.tempShields) s.tempShields = { [s.stance.zone]: st.tempShields };
       // Violent Turn: 1 hull damage (ignores shields) before moving.
       if (st.selfDamage) {
         const d = applyHullDamage(s, st.selfDamage);
@@ -865,7 +959,7 @@ export function start({ container, players, setPhoneState, onExit }) {
   function addCrit(ship, prefer = null) {
     const pick = (list) => list[Math.floor(Math.random() * list.length)];
     if (!ship.crits) ship.crits = [];
-    const pool = CRIT_POOL.filter((id) => !ship.crits.some((c) => c.id === id));
+    const pool = (shipDef(ship).critPool || CRIT_POOL).filter((id) => !ship.crits.some((c) => c.id === id));
     if (!pool.length) return null;
     const c = { id: pool.includes(prefer) ? prefer : pick(pool), fresh: true };
     if (c.id === 'weapons') {
@@ -1381,7 +1475,16 @@ export function start({ container, players, setPhoneState, onExit }) {
   // ---------- Winning ----------
   const fleetValues = () => Object.fromEntries(battleFactions.map((f) => [f, fleetValue(ships, f, squads)]));
 
+  const attackerOf = () => battleFactions.find((f) => f !== battleDefender);
+
   function checkWinner() {
+    if (battleDefender) {
+      const station = ships.some((s) => s.alive && SHIPS[s.type].station);
+      const attackers = ships.some((s) => s.alive && s.faction !== battleDefender);
+      if (!station) return attackers ? endGame(attackerOf(), 'The station was destroyed') : endGame(null, 'The station and the attacking fleet were both destroyed');
+      if (!attackers) return endGame(battleDefender, 'The attacking fleet was destroyed');
+      return false;
+    }
     const alive = battleFactions.filter((f) => ships.some((s) => s.alive && s.faction === f));
     if (alive.length === 1) return endGame(alive[0], 'Last fleet standing');
     if (alive.length === 0) return endGame(null, 'Both fleets were destroyed');
@@ -1393,6 +1496,7 @@ export function start({ container, players, setPhoneState, onExit }) {
 
   // After round FLEET.maxRounds: the side with the most hull left wins (a tie is a draw).
   function endByHull() {
+    if (battleDefender) return endGame(battleDefender, `The station held for ${FLEET.maxRounds} rounds`);
     const hulls = battleFactions.map((f) => [f, hullLeft(f)]).sort((a, b) => b[1] - a[1]);
     const tie = hulls.length > 1 && hulls[0][1] === hulls[1][1];
     return endGame(tie ? null : hulls[0][0], `Time's up after ${FLEET.maxRounds} rounds: ${tie ? 'equal hull left' : 'most hull left'}`);
@@ -1514,7 +1618,9 @@ export function start({ container, players, setPhoneState, onExit }) {
           return `<span class="sb-chip ${st}"><span class="dot" style="background:${colorOf(id)}"></span>${escapeHtml(nameOf(id))}${st === 'ready' ? ' ✔' : st === 'off' ? ' (offline)' : ''}</span>`;
         }).join('');
       }
-      sub = `<div class="sb-fleetvals">Hull left: ${teamsHtml}</div><div class="sb-chips">${chips}</div>`;
+      const st = (phoneShips || ships).find((x) => SHIPS[x.type].station);
+      const stationHtml = st ? ` · 🛰 Station ${Math.max(0, st.hull)}/${maxHull(st)}` : '';
+      sub = `<div class="sb-fleetvals">Hull left: ${teamsHtml}${stationHtml}</div><div class="sb-chips">${chips}</div>`;
     }
     const html = `${phaseText}|${timer}|${sub}`;
     if (html === lastHud) return;
@@ -1618,6 +1724,43 @@ export function start({ container, players, setPhoneState, onExit }) {
     battleship: [[0.5, -0.2], [0.5, 0.2], [0.3, 0.5], [-0.5, 0.5], [-0.42, 0.2], [-0.42, -0.2], [-0.5, -0.5], [0.3, -0.5]],
   };
 
+  // The battle station (drawn around the origin, nose along +x): an eight-sided core, four arms
+  // with gun pods and two lance prongs pointing forward.
+  function drawStationBody(size, color, factionColor) {
+    const h = size / 2;
+    const poly = (pts, fill) => {
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * h, y * h) : ctx.moveTo(x * h, y * h)));
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.stroke();
+    };
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    for (const y of [-0.3, 0.3]) poly([[0.4, y - 0.08], [1, y - 0.05], [1, y + 0.05], [0.4, y + 0.08]], '#8a90a8');
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      ctx.rotate((i * Math.PI) / 2);
+      poly([[0.4, -0.11], [0.75, -0.11], [0.75, 0.11], [0.4, 0.11]], '#4b5068');
+      poly([[0.68, -0.22], [0.86, -0.16], [0.86, 0.16], [0.68, 0.22]], '#6a708c');
+      ctx.restore();
+    }
+    const ring = (r) => Array.from({ length: 8 }, (_, i) => {
+      const a = ((i + 0.5) * Math.PI) / 4;
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    });
+    poly(ring(0.62), '#3a3f55');
+    poly(ring(0.4), '#565c78');
+    ctx.shadowColor = factionColor;
+    ctx.shadowBlur = 16;
+    poly(ring(0.18), factionColor);
+    ctx.restore();
+  }
+
   function drawShip(s, t) {
     const S = scale;
     const p = poseOf(s, t);
@@ -1633,7 +1776,9 @@ export function start({ container, players, setPhoneState, onExit }) {
     ctx.translate(cx, cy);
     ctx.rotate((p.heading * Math.PI) / 180);
     const sprite = spriteCanvas(s.type);
-    if (sprite) {
+    if (def.station) {
+      drawStationBody(cls.length * S, color, FACTIONS[s.faction].color);
+    } else if (sprite) {
       // Pixel-art sprite (drawn nose up, so turn it a quarter so the nose points along the heading).
       // The glow in the player's color shows whose ship it is.
       const px = (cls.length * S * 1.1 * spriteSize(s.type)) / sprite.height;
@@ -1692,7 +1837,7 @@ export function start({ container, players, setPhoneState, onExit }) {
         ctx.lineWidth = 1.6;
         if (off && i >= tn) ctx.setLineDash([2, 3]);
         ctx.beginPath();
-        ctx.arc(0, 0, R + i * 3.2, mid - half, mid + half);
+        ctx.arc(0, 0, R + i * (def.station ? 2.4 : 3.2), mid - half, mid + half);
         ctx.stroke();
         ctx.setLineDash([]);
       }

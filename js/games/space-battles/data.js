@@ -58,8 +58,14 @@ export const HIT = { die: 10, base: 4, critOn: 10, targetedCritOn: 9 };
 //   forward – a little wider, straight ahead (±22.5°)
 //   battery – everything except the rear 90° (±135°)
 //   turret  – any direction
-export const ARCS = ['spinal', 'forward', 'battery', 'turret'];
+// mFront… are the station's side mounts: 180°, facing out from that side (`offset` = degrees from
+// the nose).
+export const ARCS = ['spinal', 'forward', 'battery', 'turret', 'mFront', 'mRight', 'mRear', 'mLeft'];
 export const ARC_DEFS = {
+  mFront: { name: 'Front mount', half: 90, offset: 0, desc: '180°, facing forward' },
+  mRight: { name: 'Right mount', half: 90, offset: 90, desc: '180°, facing right' },
+  mRear: { name: 'Rear mount', half: 90, offset: 180, desc: '180°, facing back' },
+  mLeft: { name: 'Left mount', half: 90, offset: -90, desc: '180°, facing left' },
   spinal: { name: 'Spinal', half: 15, desc: '30° straight ahead' },
   forward: { name: 'Forward', half: 22.5, desc: '45° straight ahead' },
   battery: { name: 'Battery', half: 135, desc: '270°, everything but the rear' },
@@ -157,6 +163,7 @@ export const CLASSES = {
   destroyer: { name: 'Destroyer', length: 1.05, width: 0.5, value: 3, agility: 1 },
   cruiser: { name: 'Cruiser', length: 1.5, width: 0.75, value: 5, agility: 0 },
   battleship: { name: 'Battleship', length: 2.1, width: 1.05, value: 8, agility: 0 },
+  station: { name: 'Station', length: 3.2, width: 3.2, value: 8, agility: 0 },
 };
 
 // Hull zones (each a 90° wedge with its own shields). Damage hits the zone facing the attacker.
@@ -283,11 +290,37 @@ export const SHIPS = {
   },
 };
 
+// Station Assault (docs/space-battles-station-assault.md). Points are for a Small battle and are
+// multiplied by the battle size. `x` = how far the station's center is from its edge; `gap` = the
+// space left around it when the defenders' ships deploy.
+export const STATION_RULES = { attackerPoints: 90, defenderPoints: 40, x: 5.5, gap: 6 };
+
+// One station per battle size (SHIPS[`station_${size}`]). It has no faction of its own: the
+// defending side's is used. `station: true` = never moves, rotates `clicks` a round, has its own
+// stances, and only takes the criticals in `critPool`.
+const SIDES = ['mFront', 'mRear', 'mLeft', 'mRight'];
+const mounted = (weapon, n) => Array.from({ length: n }, (_, i) => `${weapon}@${SIDES[i % 4]}`);
+const station = (hull, shield, power, lances, lasers) => ({
+  name: 'Battle Station', short: 'Station', faction: null, class: 'station', station: true, cost: 0,
+  desc: 'Huge, heavily armed and immovable.',
+  hull, shields: { front: shield, left: shield, right: shield, rear: shield }, speed: [0, 0], clicks: 2, power,
+  weapons: [...Array(lances).fill('lance'), ...mounted('largeLaser', lasers), ...mounted('smallLaser', lasers)],
+  pd: [pd('flak', 6)], squadrons: 4, critPool: ['hull', 'weapons', 'bridge', 'shieldGen', 'thrusters'],
+});
+SHIPS.station_small = station(40, 6, 12, 2, 4);
+SHIPS.station_medium = station(75, 8, 18, 3, 6);
+SHIPS.station_large = station(110, 10, 24, 4, 8);
+
 // A weapon list grouped by arc: `arcs[arc]` = [{ weapon, shots }], in card order within the arc.
 // A weapon is addressed as (arc, index in that arc); the fire plan uses the same grouping.
+// "weapon@arc" in a list mounts the weapon in that arc instead of its usual one.
 const groupArcs = (weapons) => {
   const arcs = {};
-  for (const id of weapons) (arcs[WEAPONS[id].arc] || (arcs[WEAPONS[id].arc] = [])).push({ weapon: id, shots: WEAPONS[id].shots });
+  for (const entry of weapons) {
+    const [id, mount] = entry.split('@');
+    const arc = mount || WEAPONS[id].arc;
+    (arcs[arc] || (arcs[arc] = [])).push({ weapon: id, shots: WEAPONS[id].shots });
+  }
   return arcs;
 };
 for (const def of Object.values(SHIPS)) {
@@ -393,7 +426,7 @@ export const MISSIONS = [
   { id: 'control', name: 'Control Points', available: false, desc: 'Hold beacons to score. First to 10.' },
   { id: 'salvage', name: 'Salvage', available: false, desc: 'Grab crates and bring them home. First to 10.' },
   { id: 'escort', name: 'Escort', available: false, desc: 'Get your freighter across the map. First to 10.' },
-  { id: 'station', name: 'Station Assault', available: false, desc: 'Wreck the enemy station. First to 10.' },
+  { id: 'station', name: 'Station Assault', available: true, desc: 'One side defends a battle station, the other must destroy it.' },
   { id: 'random', name: 'Random', available: false, desc: 'One of the missions above, picked at random.' },
 ];
 
@@ -444,8 +477,14 @@ export const STANCES = {
     captain: 'golbrik', selfDamage: 1, doubleWeapons: 'all' },
   teleport: { name: 'Teleport', icon: '✨', desc: 'Xar Teleporter, once per game. After everyone moves, pick any free spot on the map and a facing on your phone: the ship jumps there and keeps its speed.',
     upgrade: 'xarTeleporter', oncePerGame: true },
+  // Station only (besides No stance and Critical Repairs).
+  reinforce: { name: 'Reinforce', icon: '🧱', desc: 'Pick a side: +2 temporary shields there, this round only.',
+    station: true, tempShields: 2, needsZone: true },
+  overcharge: { name: 'Overcharge', icon: '🔋', desc: '+3 Power to fire weapons this round.',
+    station: true, power: 3 },
 };
-export const STANCE_ORDER = ['balanced', 'wild', 'repairs', 'shieldBoost', 'targeted', 'command', 'violentTurn', 'exterminate', 'reckless', 'teleport'];
+export const STANCE_ORDER = ['balanced', 'wild', 'repairs', 'shieldBoost', 'targeted', 'command', 'violentTurn', 'exterminate', 'reckless', 'teleport', 'reinforce', 'overcharge'];
+export const STATION_STANCES = ['balanced', 'reinforce', 'overcharge', 'repairs'];
 
 // Captains: an upgrade bought for one ship (or one squadron) in fleet building, at most one each.
 // The same captain may be on several ships. A captain is lost with its ship.

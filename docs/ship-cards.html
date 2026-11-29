@@ -479,7 +479,7 @@ function maneuver(def) {
 }
 
 function shipStanceIds(type, def) {
-  return STANCE_ORDER.filter((s) => s !== 'balanced' && !STANCES[s].captain
+  return STANCE_ORDER.filter((s) => s !== 'balanced' && !STANCES[s].captain && !STANCES[s].station
     && (!STANCES[s].carrierOnly || def.squadrons) && (!STANCES[s].ships || STANCES[s].ships.includes(type)));
 }
 

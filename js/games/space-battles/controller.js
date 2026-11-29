@@ -200,7 +200,7 @@ export function mount({ container, me, sendInput }) {
               <div class="sbp-fleet-top"><b>${escapeHtml(def.name)}${s.letter ? ` ${s.letter}` : ''}</b><small>${escapeHtml(CLASSES[def.class].name)}</small></div>
               ${s.alive ? `
                 <div class="sbp-bar"><span style="width:${frac * 100}%;background:${frac > 0.5 ? 'var(--green)' : frac > 0.25 ? '#fcc419' : 'var(--red)'}"></span></div>
-                <div class="sbp-stats">Hull ${s.hull}/${maxHull(s)} · Speed ${s.speed} <small>(${def.speed[0]}–${maxSpeed(s)})</small></div>
+                <div class="sbp-stats">Hull ${s.hull}/${maxHull(s)}${def.station ? ' · Can\'t move' : ` · Speed ${s.speed} <small>(${def.speed[0]}–${maxSpeed(s)})</small>`}</div>
                 <div class="sbp-stats">Shields ${shieldText(s.shields)}</div>
                 ${statusLines(s).map((x) => `<div class="sbp-status">${x}</div>`).join('')}` : '<div class="sbp-stats red">Destroyed</div>'}
             </li>`;
@@ -230,10 +230,36 @@ export function mount({ container, me, sendInput }) {
     const myTeam = state.teams[myId()];
     const teamIds = Object.keys(state.teams).filter((id) => state.teams[id] === myTeam);
     const mine = state.fleets?.[myId()] || [];
-    const share = pointShare(teamIds.length, state.sidePoints || FLEET.sidePoints);
-    const spent = fleetCost(mine);
+    const total = state.shares?.[myId()] ?? pointShare(teamIds.length, state.sidePoints || FLEET.sidePoints);
+    // The station commander's hangar comes out of the share before any ships.
+    const commands = state.commander === myId();
+    const hangarCost = commands ? fleetCost([{ type: '', wing: state.hangar || [] }]) : 0;
+    const spent = fleetCost(mine) + hangarCost;
     const teamCount = teamIds.reduce((n, id) => n + (state.fleets?.[id] || []).length, 0);
-    return { myTeam, mine, share, spent, teamCount, maxShips: state.maxShips || FLEET.maxShipsPerSide };
+    // `share` = what's left for ships; `total` = the whole share.
+    return { myTeam, mine, total, share: total - hangarCost, spent, commands, teamCount, maxShips: state.maxShips || FLEET.maxShipsPerSide };
+  }
+
+  // Station Assault, during setup: this side's role, and the station's hangar for its commander.
+  function stationSetup(info) {
+    if (!state.defender) return '';
+    if (info.myTeam !== state.defender) {
+      return '<p class="sbp-burn">⚔ Your side attacks: destroy the enemy station before round 9 ends.</p>';
+    }
+    const def = SHIPS[`station_${state.size}`];
+    if (!info.commands) {
+      return `<p class="sbp-burn">🛰 Your side defends. ${escapeHtml(person(state.commander).name)} commands the station.</p>
+        <button class="sbp-target" data-act="commandStation"><span>Take command of the station</span><span>🛰</span></button>`;
+    }
+    const wing = state.hangar || [];
+    return `
+      <p class="sbp-burn">🛰 You command the battle station (free): ${def.hull} hull, ${def.shields.front} shields per side, ⚡${def.power}. It can't move, only rotate. You don't need to buy any ships.</p>
+      <ul class="sbp-claims"><li class="sbp-wingrow">
+        <small>Station hangar ${wing.length}/${def.squadrons}${wing.length ? ' · tap one to remove it' : ''}</small>
+        ${wing.length ? `<div class="sbp-wingchips">${wing.map((q, k) => `<button data-act="removeHangar" data-k="${k}">${escapeHtml(SQUADRONS[q].short)} ✕</button>`).join('')}</div>` : ''}
+        ${wing.length < def.squadrons ? `<div class="sbp-wingbuy">${carrierSquadTypes(`station_${state.size}`, [], info.myTeam).map((t) => `
+          <button data-act="buyHangar" data-t="${t}" ${info.spent + SQUADRONS[t].cost > info.total ? 'disabled' : ''}>+ ${escapeHtml(SQUADRONS[t].short)}<small>${SQUADRONS[t].cost} pts</small></button>`).join('')}</div>` : ''}
+      </li></ul>`;
   }
 
   // Weapons in the new format: "Railgun Battery · Battery · ●●● · 1×2 · ⚡2", plus point-defense.
@@ -342,8 +368,9 @@ export function mount({ container, me, sendInput }) {
 
   function viewSetup() {
     const info = setupInfo();
-    const { myTeam, mine, share, spent, teamCount } = info;
+    const { myTeam, mine, total: share, spent, teamCount, commands } = info;
     const over = spent > share;
+    const canReady = (mine.length || commands) && !over;
     return `
       ${header()}
       <div class="sbp-body">
@@ -364,14 +391,15 @@ export function mount({ container, me, sendInput }) {
             <div><b>${teamCount}/${info.maxShips}</b><small>side's ships</small></div>
           </div>
           ${over ? `<p class="sbp-notice">Over budget by ${spent - share} points: remove a ship.</p>` : ''}
+          ${stationSetup(info)}
           <h3 class="sbp-h">My fleet</h3>
           ${mine.length ? `<ul class="sbp-claims">
             ${mine.map((e, i) => `<li class="mine"><div><b>${escapeHtml(SHIPS[e.type].name)}</b>
               <small>${escapeHtml(CLASSES[SHIPS[e.type].class].name)} · ${SHIPS[e.type].cost} pts${e.captain ? ` + ${CAPTAINS[e.captain].cost} pts captain` : ''}${e.mods?.length ? ` + ${fleetCost([{ type: '', wing: [], mods: e.mods }])} pts customizations` : ''}${e.wing.length ? ` + ${fleetCost([{ type: '', wing: e.wing, wingCaptains: e.wingCaptains }])} pts squadrons` : ''}</small></div>
               <button data-act="remove" data-i="${i}">Remove</button></li>${captainRow(e, i, info)}${modRow(e, i, info)}${wingRow(e, i, info)}${e.wing.map((_, k) => captainRow(e, i, info, k)).join('')}`).join('')}
           </ul>` : '<p class="muted sbp-small">No ships yet. Buy some below. Unspent points are lost.</p>'}
-          <button class="big-btn sbp-ready ${isReady() ? 'ghost' : ''}" data-act="setupReady" ${mine.length && !over ? '' : 'disabled'}>
-            ${isReady() ? '✔ Ready (tap to undo)' : over ? 'Over budget' : mine.length ? 'Ready' : 'Buy a ship first'}</button>
+          <button class="big-btn sbp-ready ${isReady() ? 'ghost' : ''}" data-act="setupReady" ${canReady ? '' : 'disabled'}>
+            ${isReady() ? '✔ Ready (tap to undo)' : over ? 'Over budget' : canReady ? 'Ready' : 'Buy a ship first'}</button>
           <h3 class="sbp-h">${escapeHtml(FACTIONS[myTeam].short)} shipyard</h3>
           <ul class="sbp-shop">${factionShipTypes(myTeam).map((t) => shopCard(t, info)).join('')}</ul>
           <p class="sbp-keys muted">Keys: 1–3 side · B buy cheapest · F fill carriers · X remove last · Enter ready</p>` : '<p class="muted">Tap a faction to join it.</p>'}
@@ -656,7 +684,7 @@ export function mount({ container, me, sendInput }) {
       ${cur === 'repairs' && !(s.crits || []).length ? '<p class="sbp-small muted">This ship has no critical hits to repair.</p>' : ''}
       ${STANCES[cur].needsZone ? `
         <div class="sbp-zones">${ZONES.map((z) => `
-          <button data-act="stanceZone" data-z="${z}" class="${d.stance.zone === z ? 'on' : ''}">${ZONE_NAMES[z]} <small>${s.shields[z]}→${Math.min(boostCap(s, z), s.shields[z] + STANCES[cur].boostShields)} (max ${shipDef(s).shields[z]})</small></button>`).join('')}
+          <button data-act="stanceZone" data-z="${z}" class="${d.stance.zone === z ? 'on' : ''}">${ZONE_NAMES[z]} <small>${STANCES[cur].tempShields ? `${s.shields[z]} + ${STANCES[cur].tempShields} temporary` : `${s.shields[z]}→${Math.min(boostCap(s, z), s.shields[z] + STANCES[cur].boostShields)} (max ${shipDef(s).shields[z]})`}</small></button>`).join('')}
         </div>` : ''}`;
   }
 
@@ -746,6 +774,7 @@ export function mount({ container, me, sendInput }) {
       <div class="sbp-body">
         ${shipTabs()}
         <div class="sbp-shipname"><b>${escapeHtml(shipDef(s).name)}${s.letter ? ` ${s.letter}` : ""}</b> <small class="muted">Hull ${s.hull} · ${shieldText(s.shields)}</small></div>
+        ${shipDef(s).station ? '<p class="sbp-burn">🛰 The station can\'t move. Rotate it to bring the lances to bear and turn strong shields to the enemy.</p>' : ''}
         ${stancePicker(s, d)}
         ${squadPicker(s, d)}
         ${specialLeft(s, 'mineDrop') > 0 ? `
@@ -758,7 +787,7 @@ export function mount({ container, me, sendInput }) {
         ${critCount(s, 'thrusters') ? '<p class="sbp-burn">↺ Maneuvering Thrusters damaged: can\'t turn, the ship flies straight.</p>' : ''}
         ${critCount(s, 'engines') ? '<p class="sbp-burn">⚙ Main Engines damaged: can\'t change speed.</p>' : ''}
         ${(() => { const hz = pathHazard(s, d, state.map, state.asteroids); return hz ? `<p class="sbp-burn sbp-warn">⚠ This path hits ${hz.kind === 'edge' ? 'the map edge' : 'an asteroid'} in segment ${hz.segment} (2 damage, and you stop). Turn or slow down.</p>` : ''; })()}
-        <div class="sbp-speed">
+        <div class="sbp-speed" ${shipDef(s).station ? 'hidden style="display:none"' : ''}>
           <button data-act="speed" data-d="-1" ${d.speed > opts[0] ? '' : 'disabled'}>−</button>
           <div><b>Speed ${d.speed}</b><small>${d.speed === s.speed ? 'same as now' : d.speed > s.speed ? 'speeding up' : 'slowing down'} · ${d.speed * 2} u</small></div>
           <button data-act="speed" data-d="1" ${d.speed < opts[opts.length - 1] ? '' : 'disabled'}>+</button>
@@ -766,7 +795,7 @@ export function mount({ container, me, sendInput }) {
         <ul class="sbp-segs">
           ${d.clicks.map((c, i) => `
             <li class="${i === selSeg ? 'on' : ''}" data-act="seg" data-i="${i}">
-              <span>Segment ${i + 1}</span>
+              <span>${shipDef(s).station ? 'Rotate' : `Segment ${i + 1}`}</span>
               <button data-act="turn" data-i="${i}" data-d="-1" ${c > -segmentClicks(s, d.speed, d.stance, i) ? '' : 'disabled'}>◀</button>
               <b>${turnLabel(c)}</b>
               <button data-act="turn" data-i="${i}" data-d="1" ${c < segmentClicks(s, d.speed, d.stance, i) ? '' : 'disabled'}>▶</button>
@@ -779,7 +808,7 @@ export function mount({ container, me, sendInput }) {
               <button data-act="endTurn" data-d="1" ${(d.endTurn || 0) < endTurnClicks(s, d.stance) ? '' : 'disabled'}>▶</button>
             </li>` : ''}
         </ul>
-        <p class="muted sbp-small">Up to ${mc} click${mc === 1 ? '' : 's'} (${mc * 15}°) per segment${s.recover && !critCount(s, 'thrusters') ? ', plus up to 6 more (90°) in segment 1' : ''}. Each segment turns first, then flies 2 u.${endTurnClicks(s, d.stance) ? ' Violent Turn: after the move, turn up to 90° more (costs 1 hull).' : ''}</p>
+        <p class="muted sbp-small">${shipDef(s).station ? `Up to ${mc} click${mc === 1 ? '' : 's'} (${mc * 15}°) of rotation a round.` : `Up to ${mc} click${mc === 1 ? '' : 's'} (${mc * 15}°) per segment${s.recover && !critCount(s, 'thrusters') ? ', plus up to 6 more (90°) in segment 1' : ''}. Each segment turns first, then flies 2 u.`}${endTurnClicks(s, d.stance) ? ' Violent Turn: after the move, turn up to 90° more (costs 1 hull).' : ''}</p>
         ${readyBar(myLiving().length > 1 ? 'Send orders for all ships' : 'Send orders')}
         ${fleetList()}
       </div>`;
@@ -824,6 +853,7 @@ export function mount({ container, me, sendInput }) {
     const acc = st.accuracy || 0;
     if (acc) notes.push(`all weapons ${acc > 0 ? '+' : '−'}${Math.abs(acc)} accuracy`);
     if (st.critOn) notes.push(`crits on ${st.critOn}+`);
+    if (st.power) notes.push(`+${st.power} Power`);
     if (st.squadAccuracy) notes.push(`your squadrons +${st.squadAccuracy} accuracy`);
     if (st.doubleWeapons) notes.push(st.doubleWeapons === 'all' ? 'every weapon fires twice' : `${st.doubleWeapons.map((w) => WEAPONS[w].name).join(', ')} fires twice`);
     const name = `${s.stance?.wild ? `${STANCES.wild.name} + ` : ''}${st.name}`;
@@ -1073,8 +1103,10 @@ export function mount({ container, me, sendInput }) {
         const reach = Math.max(...list.map((w) => BAND_INDEX[WEAPONS[w.weapon].reach]));
         const r = (RANGE_BANDS[reach].max + classOf(s).length / 2) * k;
         const chosen = Object.keys(fireDraft[s.id]?.[arc] || {}).length;
+        // The station's four 180° mounts would cover the whole map: only show the ones in use.
+        if (ARC_DEFS[arc].offset !== undefined && !chosen) continue;
         const half = (ARC_DEFS[arc].half * Math.PI) / 180;
-        const mid = (s.heading * Math.PI) / 180;
+        const mid = ((s.heading + (ARC_DEFS[arc].offset || 0)) * Math.PI) / 180;
         ctx.fillStyle = chosen ? 'rgba(255,183,3,.14)' : 'rgba(255,255,255,.05)';
         ctx.strokeStyle = chosen ? 'rgba(255,183,3,.4)' : 'rgba(255,255,255,.12)';
         ctx.lineWidth = 1;
@@ -1408,6 +1440,9 @@ export function mount({ container, me, sendInput }) {
     else if (act === 'surrenderNo') { confirmSurrender = false; render(); }
     else if (act === 'surrender') { confirmSurrender = false; sendInput({ type: 'surrender', on: b.dataset.on === '1' }); }
     else if (act === 'setupReady') sendInput({ type: 'ready', ready: !isReady() });
+    else if (act === 'commandStation') sendInput({ type: 'commandStation' });
+    else if (act === 'buyHangar') sendInput({ type: 'buyHangar', squadType: b.dataset.t });
+    else if (act === 'removeHangar') sendInput({ type: 'removeHangar', slot: Number(b.dataset.k) });
     else if (act === 'ship') { selShip = b.dataset.id; selSeg = 0; selRow = 0; render(); }
     else if (act === 'speed') setSpeed(Number(b.dataset.d));
     else if (act === 'turn') { e.stopPropagation(); turn(Number(b.dataset.i), Number(b.dataset.d)); }
@@ -1481,7 +1516,7 @@ export function mount({ container, me, sendInput }) {
       } else if (k === 'x') {
         const n = setupInfo().mine.length;
         if (n) sendInput({ type: 'remove', index: n - 1 });
-      } else if (k === 'Enter' && setupInfo().mine.length) sendInput({ type: 'ready', ready: !isReady() });
+      } else if (k === 'Enter' && (setupInfo().mine.length || setupInfo().commands)) sendInput({ type: 'ready', ready: !isReady() });
       else return;
     } else if (planning && state.phase === 'planMove') {
       const d = moveDraft[selShip];

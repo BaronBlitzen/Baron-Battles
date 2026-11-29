@@ -555,7 +555,7 @@ squadrons.
 | **Control Points** | 3–5 beacons placed in the middle of the map. At the end of each round, the team with the most **presence** within 3 u of a beacon scores 1 point for it. Presence: Corvette 1, Destroyer 2, Cruiser 3, Battleship 4. Squadrons count 0. |
 | **Salvage** | 1 crate appears at a random spot in the middle each round. A ship that ends its move on a crate picks it up (−1 max speed while carrying it). Bring it back to your own deployment edge (within 4 u) to score **2**. ⚠ what happens to a crate when its carrier is destroyed |
 | **Escort** | Each team has an unarmed **freighter** (hull 8, speed 1, no shields) that starts at its own edge and moves straight toward the far edge on its own. Score **3** if yours exits the far edge, and **3** for destroying the enemy's. ⚠ freighter collisions; is it a "ship" for winning |
-| **Station Assault** | Each team has a fixed **station** near its own edge: hull 20, 2 shields on each side, 2 Railguns in a turret. Score **1 per 2 hull damage** you deal to the enemy station, and **5** for destroying it. ⚠ is it a "ship" for winning |
+| **Station Assault** | Attackers vs defenders: see [space-battles-station-assault.md](space-battles-station-assault.md). **Built.** |
 | **Random** | One of the above, picked at random. |
 
 ---

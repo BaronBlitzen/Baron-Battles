@@ -86,6 +86,7 @@ organized: `docs/space-battles-build-brief-m3.md`. Milestones 1–2 are built an
 Weapons, ships and attacks follow `docs/space-battles-weapons-v2.md` (Power, Spinal/Battery/Turret
 arcs, d10 to-hit + agility), which overrides the rules doc there. `docs/ship-cards.html` draws a card
 for every ship from `data.js`. Battle size (Small/Medium/Large) is `BATTLE_SIZES` in `data.js`.
+The Station Assault mission (attackers vs a defended station) follows `docs/space-battles-station-assault.md`.
 The Protectorate, Djn'zuar and Pirate rework (ships, weapons, squadrons, stances, criticals, Captains, Free Trader customizations) is in
 `docs/space-battles-ships-v3.md`, which overrides v2 for those factions. Captains are `CAPTAINS` in
 `data.js` (one per ship, bought in fleet building). Duplicate ship types on a side get letters (Escort A, B).

@@ -8,7 +8,7 @@
 import {
   FACTIONS, WEAPONS, RANGE_BANDS, CLASSES, SHIPS, MOVE, ARCS, ARC_DEFS, ZONES, FLEET, STANCES, STANCE_ORDER, CRITICALS,
   SQUADRONS, SQUADRON, SQUAD_ORDERS, HIT, SPECIALS, MINES, BATTLE_SIZES, CAPTAINS, CAPTAIN_ORDER,
-  UPGRADES, UPGRADE_ORDER, defWithMods,
+  UPGRADES, UPGRADE_ORDER, defWithMods, STATION_STANCES, STATION_RULES,
 } from './data.js';
 //
 // A squadron at runtime looks like:
@@ -260,10 +260,11 @@ export function factionSquadTypes(faction) {
     .sort((a, b) => SQUADRONS[a].cost - SQUADRONS[b].cost);
 }
 
-// Squadron types one carrier type may hold (the Queen only carries some).
-export function carrierSquadTypes(type, mods) {
+// Squadron types one carrier type may hold (the Queen only carries some). `faction` is only needed
+// for the station, which has none of its own.
+export function carrierSquadTypes(type, mods, faction) {
   const def = defWithMods(type, mods);
-  return factionSquadTypes(def.faction).filter((t) => !def.carries || def.carries.includes(t));
+  return factionSquadTypes(def.faction || faction).filter((t) => !def.carries || def.carries.includes(t));
 }
 
 // Living squadrons of one carrier (docked or launched).
@@ -526,7 +527,7 @@ export function inArc(ship, arc, target) {
   const half = ARC_DEFS[arc]?.half ?? 0;
   if (half >= 180) return true;
   const ang = Math.atan2(target.y - ship.y, target.x - ship.x) / RAD;
-  return Math.abs(normAngle(ang - ship.heading)) <= half;
+  return Math.abs(normAngle(ang - ship.heading - (ARC_DEFS[arc]?.offset || 0))) <= half;
 }
 
 export function rangeBand(dist) {
@@ -575,8 +576,10 @@ export const stanceOf = (ship) => stanceStats(ship.stance || 'balanced');
 // always has it), Violent Turn for Grunts, captain stances for that captain.
 export function shipStances(ship) {
   const cap = captainOf(ship);
+  if (shipDef(ship).station) return STATION_STANCES;
   return STANCE_ORDER.filter((id) => {
     const st = STANCES[id];
+    if (st.station) return false;
     if (st.carrierOnly && (!isCarrier(ship) || cap?.alwaysCommand)) return false;
     if (st.ships && !st.ships.includes(ship.type)) return false;
     if (st.captain && ship.captain !== st.captain) return false;
@@ -620,9 +623,9 @@ export function weaponRepeats(ship, w) {
 }
 
 // ---------- Power and firing ----------
-// Power this ship has to fire weapons this round (stances don't change it).
+// Power this ship has to fire weapons this round (only the station's Overcharge adds to it).
 export function shipPower(ship) {
-  return Math.max(0, shipDef(ship).power);
+  return Math.max(0, shipDef(ship).power + (stanceOf(ship).power || 0));
 }
 
 export const weaponPower = (w) => WEAPONS[w.weapon].power;
@@ -694,15 +697,16 @@ export function defaultFirePlan(ship, units, asteroids) {
       if (t) cands.push({ arc, wi, id: t.id, cost: weaponPower(w), value: t.expected });
     });
   }
+  // best[p] = the most valuable picks costing at most p (quick even with the station's 20 guns).
   const power = shipPower(ship);
-  let best = { value: -1, picks: [] };
-  for (let mask = 0; mask < 1 << cands.length; mask++) {
-    let cost = 0, value = 0;
-    const picks = [];
-    cands.forEach((c, i) => { if (mask & (1 << i)) { cost += c.cost; value += c.value; picks.push(c); } });
-    if (cost <= power && value > best.value) best = { value, picks };
+  const best = Array.from({ length: power + 1 }, () => ({ value: 0, picks: [] }));
+  for (const c of cands) {
+    for (let p = power; p >= c.cost; p--) {
+      const from = best[p - c.cost];
+      if (from.value + c.value > best[p].value) best[p] = { value: from.value + c.value, picks: [...from.picks, c] };
+    }
   }
-  return groupPicks(best.picks);
+  return groupPicks(best[power].picks);
 }
 
 function groupPicks(picks) {
@@ -864,7 +868,7 @@ export function maxClicks(ship, speed, stanceId = 'balanced') {
   if (critCount(ship, 'thrusters')) return 0;
   const def = shipDef(ship);
   const st = stanceStats(stanceId);
-  let n = (speed === 0 ? 1 : def.clicksAtSpeed?.[speed] ?? def.clicks) + (captainOf(ship)?.clicks || 0);
+  let n = (speed === 0 && !def.station ? 1 : def.clicksAtSpeed?.[speed] ?? def.clicks) + (captainOf(ship)?.clicks || 0);
   n += st.extraClicks || 0;
   return Math.max(0, n - (ship.disrupted ? 1 : 0));
 }
@@ -1048,7 +1052,7 @@ export function applyHullDamage(ship, amount) {
 // or leave the map. Returns the new { x, y } (heading is unchanged). Doesn't mutate.
 export function pullToward(ship, tx, ty, dist, ships, scenario) {
   const len = Math.hypot(tx - ship.x, ty - ship.y);
-  if (len < 1e-6) return { x: ship.x, y: ship.y };
+  if (len < 1e-6 || shipDef(ship).station) return { x: ship.x, y: ship.y };
   const ux = (tx - ship.x) / len, uy = (ty - ship.y) / len;
   const cls = classOf(ship);
   const others = ships.filter((o) => o.alive && o.id !== ship.id).map((o) => shipPolygon(o));
@@ -1178,7 +1182,9 @@ export function simulateMove(ships, plans, scenario) {
     const ev = { tick: Math.max(idx[A.id], idx[B.id]), kind: 'ship', a: A.id, b: B.id,
       x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2, damage: [] };
     if (isEnemy(A, B)) {
-      const ramA = FACTIONS[A.faction].traits.ram, ramB = FACTIONS[B.faction].traits.ram;
+      // A station never rams, whatever its faction.
+      const ramOf = (s) => (shipDef(s).station ? null : FACTIONS[s.faction].traits.ram);
+      const ramA = ramOf(A), ramB = ramOf(B);
       const toB = ramA ? shipDef(A).ramDamage ?? ramA.enemyDamage : MOVE.enemyCollisionDamage;
       const toA = ramB ? shipDef(B).ramDamage ?? ramB.enemyDamage : ramA ? ramA.selfDamage : MOVE.enemyCollisionDamage;
       ev.ram = !!(ramA || ramB);
@@ -1247,6 +1253,16 @@ export function sizeRules(sizeId) {
   return { ...sz, sidePoints: FLEET.sidePoints * sz.mult, maxShips: FLEET.maxShipsPerSide * sz.mult };
 }
 
+// Station Assault: a side's points, and each player's share of them. With several defenders the
+// station's commander gets half as many ship points as each of the others.
+export function stationPoints(sizeId, defending) {
+  return (defending ? STATION_RULES.defenderPoints : STATION_RULES.attackerPoints) * sizeRules(sizeId).mult;
+}
+export function stationShare(points, teamSize, isCommander) {
+  if (teamSize <= 1) return teamSize ? points : 0;
+  return Math.floor(((isCommander ? 1 : 2) * points) / (2 * teamSize - 1));
+}
+
 // The size meant for this many players.
 export function sizeForPlayers(n) {
   return (BATTLE_SIZES.find((s) => n >= s.players[0] && n <= s.players[1]) || BATTLE_SIZES[BATTLE_SIZES.length - 1]).id;
@@ -1306,7 +1322,7 @@ export function squadBuyProblem(sqType, faction, mine, index, share) {
   if (!def || def.faction !== faction || !e) return 'Not your faction';
   const slots = carrierSlots(e.type, e.mods);
   if (!slots) return 'Not a carrier';
-  if (!carrierSquadTypes(e.type, e.mods).includes(sqType)) return 'Can\'t carry that';
+  if (!carrierSquadTypes(e.type, e.mods, faction).includes(sqType)) return 'Can\'t carry that';
   if ((e.wing || []).length >= slots) return 'Carrier full';
   if (fleetCost(mine) + def.cost > share) return 'Not enough points';
   return null;
