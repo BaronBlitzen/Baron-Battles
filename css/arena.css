@@ -1,0 +1,59 @@
+/* ARENA – only used by js/games/arena/ (classes start with ar- or arp-) */
+
+/* ---------------- TV ---------------- */
+.ar { height: 100%; display: flex; flex-direction: column; padding: 1.5vh 2vw; gap: 1vh; }
+.ar-hud { display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: clamp(1rem, 2vw, 1.6rem); font-weight: 800; }
+.ar-timer { font-variant-numeric: tabular-nums; font-size: 1.5em; min-width: 3ch; text-align: right; }
+.ar-timer.urgent { color: var(--red); }
+.ar-stage { flex: 1; min-height: 0; display: flex; }
+.ar-fight { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.ar-fight canvas { max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; height: 100%; object-fit: contain; border-radius: 10px; }
+.ar-screen { margin: auto; width: 100%; max-width: 1300px; max-height: 100%; overflow: auto; text-align: center; display: grid; gap: 2vh; justify-items: center; }
+.ar-screen h2 { font-size: clamp(2rem, 4vw, 3.4rem); font-weight: 900; }
+.ar-screen p { font-size: 1.3rem; color: var(--muted); }
+.ar-grid { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.ar-card { background: var(--card); border: 3px solid var(--c); border-radius: 18px; padding: 12px; display: grid; gap: 4px; justify-items: center; }
+.ar-card.off { opacity: .45; }
+.ar-card canvas { width: min(100%, 22vh); image-rendering: pixelated; }
+.ar-card b { font-size: 1.4rem; color: var(--c); }
+.ar-card small { color: var(--muted); font-size: .95rem; }
+.ar-tag { font-weight: 800; background: var(--bg2); border-radius: 999px; padding: 4px 12px; }
+.ar-tag i { font-style: normal; }
+.ar-tag.ok { color: var(--green); }
+.ar-table { border-collapse: collapse; font-size: clamp(1rem, 1.8vw, 1.5rem); font-weight: 700; background: var(--card); border-radius: 16px; }
+.ar-table td, .ar-table th { padding: .5vh 1.6vw; text-align: left; }
+.ar-table th { color: var(--muted); font-size: .8em; }
+.ar-buttons { display: flex; gap: 14px; }
+
+/* ---------------- Phone ---------------- */
+.arp { width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; }
+.arp-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; gap: 8px; padding: 12px 14px; background: var(--card); border-bottom: 1px solid var(--line); font-weight: 800; }
+.arp-timer { font-variant-numeric: tabular-nums; color: var(--accent); }
+.arp-body { padding: 14px 14px 40px; display: grid; gap: 12px; }
+.arp-pic { width: 84px; image-rendering: pixelated; }
+.arp-wait { display: grid; gap: 14px; justify-items: center; text-align: center; padding-top: 3vh; }
+.arp-wait .arp-pic { width: 180px; }
+.arp-form { display: grid; gap: 10px; width: 100%; }
+.arp-form input { font: inherit; font-size: 1.3rem; font-weight: 700; text-align: center; padding: 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg2); color: var(--text); -webkit-user-select: text; user-select: text; }
+.arp-mine { display: flex; align-items: center; gap: 14px; }
+.arp-mine ul, .arp-list { list-style: none; margin: 0; padding: 0; }
+.arp-list { display: grid; gap: 8px; }
+.arp-offer { display: flex; align-items: center; gap: 8px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.arp-offer div { flex: 1; display: grid; gap: 2px; }
+.arp-offer small { color: var(--muted); }
+.arp-offer small.what { color: var(--accent); }
+.arp-offer.gift { border-color: var(--green); }
+.arp-offer.locked { border-color: var(--accent); }
+.arp-offer.sold { justify-content: center; color: var(--muted); border-style: dashed; background: transparent; }
+.arp-buy, .arp-lock, .arp-stakes button, .arp-pick { border: 2px solid var(--line); background: var(--bg2); border-radius: 12px; padding: 10px 12px; font-weight: 800; cursor: pointer; }
+.arp-buy { min-width: 72px; }
+.arp button:disabled { opacity: .4; cursor: default; }
+.arp-pick { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border-color: var(--line); }
+.arp-pick span { display: grid; }
+.arp-pick b { color: var(--c); }
+.arp-pick small { color: var(--muted); font-weight: 600; }
+.arp-pick.on { border-color: var(--accent); background: #3a2d63; }
+.arp-stakes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.arp-stakes button.on { background: var(--accent); color: #1b1300; }
+.arp-cheer { width: min(76vw, 300px); aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff3; background: var(--c); color: #14111f; font-size: 2.2rem; font-weight: 900; cursor: pointer; touch-action: manipulation; }
+.arp-cheer:active:not(:disabled) { transform: scale(.96); }

@@ -104,3 +104,14 @@ Captain faces are 24×24 pixel-art portraits in `portraits.js` (keyed by Captain
   the same saved name. Background tabs throttle timers to about once a minute, so drive phone
   tabs with dispatched keyboard events and don't rely on their `setInterval`.
 - Real phones can't reach localhost. Test on the live site after pushing.
+
+## ARENA
+
+Monster game-show party game, being built in steps. Rules: `docs/arena-rules.md` (source of truth).
+Steps 1–2 are built: a playable 5-round game (store, levels, bets, money) with Shark, Turtle, Chicken,
+Goat on Lava Pit only. In the game menu (minPlayers is 2 for testing; designed for 4–8). Code also has
+`host.js`, `controller.js`, `economy.js`, `ui.js`, `css/arena.css`. Still to do: Frog, Dragon, the other
+arenas, arena voting and The Last Dance. A TV-only test battle is at
+`docs/arena-battle-test.html`. Code in `js/games/arena/`: `data.js` (balance numbers), `sprites.js`
+(head/body/legs pixel parts), `battle.js` (DOM-free simulation, safe to run thousands of times for
+balance), `render.js` (TV canvas).

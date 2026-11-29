@@ -70,4 +70,21 @@ export const games = [
       { label: '🎨 Art concept', href: 'docs/delve-art-concept.html' },
     ],
   },
+  {
+    id: 'arena',
+    name: 'ARENA',
+    icon: '👹',
+    minPlayers: 2, // designed for 4–8; 2 allowed while testing
+    maxPlayers: 8,
+    description: 'Build a silly monster, bet on the brawl, get rich.',
+    host: () => import('./arena/host.js'),
+    controller: () => import('./arena/controller.js'),
+    rules: [
+      'Everyone gets one <b>monster</b> with a head (attack), body (survival) and legs (movement). Name it!',
+      '<b>Store:</b> buy new parts. Buying a part you already have <b>levels it up</b> (up to 3). Lock an offer to keep it for next round.',
+      '<b>Bets:</b> stake up to 3 coins on a monster. 4–5 players: 1st pays ×3. 6–7: 1st ×3, 2nd ×2. 8: 1st ×3, 2nd ×2, 3rd money back.',
+      '<b>Fight:</b> monsters battle on their own. You get <b>one cheer</b> per fight for a burst of speed and damage.',
+      '<b>Money:</b> 3 for showing up, 2 per knockout, and 6 / 4 / 2 for 1st, 2nd, 3rd. Round 5 pays triple. Most coins wins; coins you spend are gone!',
+    ],
+  },
 ];
