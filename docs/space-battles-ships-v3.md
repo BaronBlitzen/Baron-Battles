@@ -76,7 +76,7 @@ Agility comes from class, as in v2 (corvette 2, destroyer 1, cruiser/battleship 
 |---|---|---|---|---|---|---|---|---|---|---|
 | Grunt | Corvette | 7 | 5 | 1/1/1/0 | 2 | 2–5 | 2/1/1/1 | Plasma Maw, Small Railgun ×2 | 0 | Violent Turn stance |
 | Samurai | Destroyer | 12 | 7 | 1/1/1/0 | 3 | 2–5 | 3/3/2/2 | Disruptor, Dark Lance, Small Railgun ×2 | Thorn ×1 | |
-| Brute | Cruiser | 18 | 11 | 2/2/2/1 | 6 | 1–4 | 2/2/1/1 | Large Railgun ×3, Acid Spitter ×2, Small Railgun ×2 | Thorn ×2 | |
+| Brute | Cruiser | 18 | 14 | 2/2/2/1 | 6 | 1–4 | 2/2/1/1 | Large Railgun ×3, Acid Spitter ×2, Small Railgun ×2 | Thorn ×2 | |
 | Queen | Battleship | 16 | 14 | 3/3/3/2 | 4 | 1–3 | 3/2/1 | Large Railgun, Small Railgun ×4 | Thorn ×3 | Carrier (4 squadrons) |
 
 ### Why these costs
@@ -251,7 +251,7 @@ Breaching Cannon, Disruptor, Boarding Harpoon) and Smuggler's Hold are gone.
 |---|---|---|
 | Illegal Dark Lance | 5 | Adds a Dark Lance (spinal, long, 5 damage) and +3 Power to fire it. |
 | Scavenger Hold | 1 | Carries 1 squadron of Scavengers. Removing it removes the squadron. |
-| Xar Teleporter | 2 | ✅ Once per game, the **Teleport** stance (picked in Plan Movement, so it shows when the Move starts). After the Move the TV says "Teleportation in progress" and the owner gets the whole map on their phone: tap any free spot (on the map, not overlapping a ship or an asteroid), turn it, Confirm. The ship jumps there and keeps its speed. 45 s to pick: when time runs out the last spot tapped is used, or the ship stays put if none was. The stance is used up either way. |
+| Xar Teleporter | 4 | ✅ Once per game, the **Teleport** stance (picked in Plan Movement, so it shows when the Move starts). After the Move the TV says "Teleportation in progress" and the owner gets the whole map on their phone: tap any free spot (on the map, not overlapping a ship or an asteroid), turn it, Confirm. The ship jumps there and keeps its speed. 45 s to pick: when time runs out the last spot tapped is used, or the ship stays put if none was. The stance is used up either way. |
 
 ### Rouge customizations ✅
 

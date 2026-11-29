@@ -241,7 +241,7 @@ export const SHIPS = {
     name: 'Brute', short: 'Brute', faction: 'djnzuar', class: 'cruiser', cost: 18,
     ratings: { o: 5, d: 4, m: 3 },
     desc: 'An armored bruiser. Gets close and unloads three heavy railguns and acid.',
-    hull: 11, shields: { front: 2, left: 2, right: 2, rear: 1 }, speed: [1, 4], clicks: 1, clicksAtSpeed: { 1: 2, 2: 2 }, power: 6,
+    hull: 14, shields: { front: 2, left: 2, right: 2, rear: 1 }, speed: [1, 4], clicks: 1, clicksAtSpeed: { 1: 2, 2: 2 }, power: 6,
     weapons: ['largeRail', 'largeRail', 'largeRail', 'acid', 'acid', 'smallRail', 'smallRail'], pd: [pd('thorn', 2)],
   },
   samurai: {
@@ -310,7 +310,7 @@ export const UPGRADES = {
     desc: '+1 Power and a Grappling Hook (1 Power, medium range, 1 damage): pulls the target 2 u closer, hit or miss.' },
   cycloneLauncher: { name: 'Cyclone Launcher', short: 'Cyclone', icon: '🌪', cost: 3, ships: ['rouge'], weapons: ['cycloneLauncher'], power: 2, ammo: { cyclones: 1 },
     desc: '+2 Power and a Cyclone Launcher (2 Power, once per battle): 5 missiles of 1 damage each at one enemy ship.' },
-  xarTeleporter: { name: 'Xar Teleporter', short: 'Teleporter', icon: '✨', cost: 2, ships: ['freeTrader'],
+  xarTeleporter: { name: 'Xar Teleporter', short: 'Teleporter', icon: '✨', cost: 4, ships: ['freeTrader'],
     desc: 'Once per game, the Teleport stance: after everyone moves, pick any free spot on the map and a facing, and the ship jumps there (keeping its speed).' },
 };
 export const UPGRADE_ORDER = Object.keys(UPGRADES);
