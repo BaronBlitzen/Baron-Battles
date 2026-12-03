@@ -1,185 +1,372 @@
-# ARENA – rules (design draft)
-
-**Status:** steps 1–2 are built (full 5-round game, Lava Pit and four animals only). To do: Frog, Dragon, other arenas, voting, The Last Dance.
+# Biologists Arena – rules
 
 **⚠ means it is a suggestion that has not been approved.** Approve or change it before building.
 Everything without ⚠ is decided.
 
+**Status:** the design below is complete. **Build step 1 is done**: voting, the draft, building, points and
+achievements, with Brawl on Lava and Shark, Turtle, Chicken and Goat. See the build order at the end.
+
 ## The game in one paragraph
 
-A goofy cartoon game show where monsters fight for money. Each player keeps **one monster** all
-game, buys new parts for it, and watches it fight in a big brawl. **Whoever has the most money at
-the end wins.** Money is both your score and your shopping budget.
+A goofy cartoon game show run by the Biologists. Each player keeps **one monster** all game, built from a
+head, a body and legs taken from different animals. Every round the players vote on a map and a game mode,
+rebuild their monster from new random parts, then watch it fight on its own. **Most points after 5 rounds wins.**
 
 - 4–8 players, one TV, one phone each
 - About 20 minutes
-- Pixel art
+- Pixel art, goofy cartoon tone
+- No betting, no money, no store. The only way to score is through your monster.
 
 ## Game flow
 
-1. Join, then get a starting monster.
-2. Play 5 rounds. The last round is always **The Last Dance**.
-3. Each round has three phases: **Arena → Store → Battle**.
-4. Most money wins.
+1. Join and name your monster (typed or random).
+2. Play **5 rounds**. **Round 5 counts double.**
+3. Each round has three stages: **Voting → Creature making → Battle**, then a scoreboard.
+4. Most points wins. Tiebreak: most knockouts, then a shared win.
 
-## Monsters
+## Stage 1: Voting
 
-A monster has three parts. There are no arms.
+- The game picks **2 random maps** (from Desert, Arctic, Forest, Island, Lava) and **2 random game modes**
+  (from Brawl, King of the Hill, Race, Boss Fight, Team Battle).
+- Each player gets **1 vote for the map** and **1 vote for the mode**, on their phone.
+- ⚠ About 15 seconds. A tie is broken at random.
 
-| Part | Usually decides |
+## Stage 2: Creature making
+
+- **Round 1:** you get **1 random head, 1 random body and 1 random legs**, so everyone starts with a complete monster.
+- **Rounds 2–5: Pass-the-pack draft.** Parts are drafted, not just handed out:
+  - Everyone gets a **pack of 4 random parts** (any slot) on their phone. **Keep 1, pass the rest** to the next
+    player. Pick from 4, then 3, then 2, and the last part is yours automatically. So everyone ends with **4 parts**.
+  - Everyone picks **at the same time**, about **10 seconds per pick**; if time runs out, a random part is picked for you.
+  - Passing goes in **scoreboard order**: 1st passes to 2nd, 2nd to 3rd, and so on, and last place passes to 1st.
+    Players tied on points keep their order from the last round (⚠ in round 2, ties are random).
+  - While drafting, the phone shows your current monster and storage, so you can plan.
+  - Then the normal building time (placing, merging, storage), shortened to **30 seconds**.
+- **Levels:** a part from the same animal as one you already have (equipped or stored) can be **merged**
+  to level it up, up to **level 3**. Shown as stars ★★☆, and the part looks bigger.
+- **Storage:** 2 slots that hold any part (with its level) for later rounds. Stored parts can also be merged.
+- **What's thrown away:** any new part not placed, stored or merged when time runs out goes back to the lab.
+  A part you swap off your monster goes to storage if there's room, otherwise it's thrown away.
+- **Mythic parts:** Dragon and Phoenix parts are **Mythic**. Each appears **1/3 as often** as a common part
+  (about 7% of parts), and Mythic part cards have a **purple outline**.
+- **Catch-up:** from round 2, the lowest players (**1–5 players: the lowest 1; 6–8 players: the lowest 2**;
+  everyone tied for that spot counts) get **1 extra part**, and it is **twice as likely to be Mythic**
+  (2/3 as often as a common part). ⚠ With the draft: after the passing is done, they get a private
+  **Lab Bonus** pick: choose 1 of 3 parts that nobody else sees, each twice as likely to be Mythic.
+- **Phone screen:** your monster picture at the top (head, body, legs slots), the new parts below it,
+  then the 2 storage slots. **Tap a part, then tap where it goes.** Each part card shows the animal, its slot,
+  its stars and one line on what it does. The monster's stats show as bars. A **Ready** button.
+- **Time:** 45 seconds, or less if everyone taps Ready.
+- **TV:** shows who is ready, but monsters stay hidden. Before the battle, a **monster reveal** shows each
+  finished monster with its name.
+- Being knocked out **never** removes a part.
+
+## Stage 3: Battle
+
+- **Hands-off:** players don't control their monsters; they fight on their own. No cheer button.
+- Each game mode gives the monsters a **brain**: where to walk, whom to attack, and how to score. Walking,
+  attacking and knockback are shared, and **any mode can run on any map**.
+- Each monster shows its player's color and name. At zero health a monster pops into rubbery pieces.
+  The host adds silly captions.
+
+### Brawl
+- Everyone fights until **one is left**. **No sudden death** and no time limit, and no respawn.
+- If it is still going after **2 minutes**, the battle plays at **2× speed**, then **3× speed at 2:30**, with a
+  "⏩ FAST FORWARD" caption on the TV. Only the playback speeds up; the fight itself is unchanged.
+- **Brain:** attack the nearest monster (with a little randomness so they don't all pile on one).
+
+### King of the Hill
+- A glowing hill zone that **stays in one place**. **Everyone standing on the hill scores** each second.
+- **Brain:** monsters off the hill walk to it (only fighting what blocks them); monsters on the hill
+  **attack each other to push them off**. No "hunter" monsters.
+- Lasts **75 seconds**. Knocked-out monsters **respawn at the edge of the map after 3 seconds**.
+
+### Race
+- **Track:** a wide loop that fits on one TV screen; every map has its own track shape. **3 laps**, about
+  60–75 s for a fast monster.
+- **Brain:** run to the next checkpoint, picking a lane so monsters spread out. Swipe at anyone in reach
+  without stopping. Knockback shoves monsters off the racing line or into hazards.
+- **Knocked out:** respawn at your last checkpoint after 3 seconds.
+- **Lapping:** slow monsters get lapped, and the leaders have to fight their way past them.
+- **Obstacles and shortcuts:** gaps, water and narrow spots; shortcuts only leapers, fliers, swimmers or
+  climbers can take (each map lists its own).
+- **End:** when the winner finishes, everyone else gets **15 more seconds**. Anyone still racing is placed by
+  how far along they got.
+
+### Boss Fight
+- **The boss:** the Head Biologist's latest experiment, a giant monstrosity with **4 heads, 4 bodies and
+  4 legs**, each picked at random from all the animals (repeats allowed). Shown on the TV before the fight.
+  Looks like four monsters fused into a cross, a head pointing out each way, legs underneath.
+  The boss art needs a concept page for the user's OK before building.
+- **4 heads:** each attacks on its own, hitting the nearest monster on its side. No side is safe.
+  Each head keeps its ability.
+- **4 bodies = 4 health bars.** A hit damages the body nearest the attacker, using that body's armor. When a
+  body breaks, **its head goes limp** and stops attacking. The boss is defeated when all 4 bodies are broken.
+- **4 legs:** speed is the average of its legs, and leg abilities add up. Each broken body makes it **slower**.
+- **Boss health** grows with the number of players, so a fight takes about the same time with 4 or 8.
+- **Boss brain:** it chases whoever has done the **most damage** to it so far. Every ~8 seconds it does a
+  **stomp** that knocks back everyone close by.
+- **Player brain:** walk to the boss, spread out around it, and attack. Monsters **ignore each other**.
+- **Knocked out:** respawn at the edge of the map after 3 seconds.
+- **Length:** up to **75 seconds**, or until the boss is defeated.
+
+### Team Battle
+- **Two teams:** Team Petri 🧫 vs Team Beaker 🧪. Each monster gets a team-colored ring under it on the TV.
+- **Picking teams:** split by the scoreboard so it's fair: 1st and 4th vs 2nd and 3rd, and so on
+  (round 1: random). Teams are shown on the TV and phones before the fight.
+- **Odd number of players:** the smaller team gets a **Lab Specimen**, a monster the game builds from
+  3 random parts. It fights like anyone else but scores for no one.
+- **Brain:** like Brawl: attack the nearest enemy. No ganging up on purpose.
+  **No friendly fire**: teammates can bump but never hurt each other.
+- **Rules like Brawl:** no respawn; fight until one team is left. Same fast-forward (2× at 2:00, 3× at 2:30).
+
+## Points
+
+- **Place points:** 1st **5**, 2nd **3**, 3rd **1**. Everyone else 0 for place.
+- **How each mode ranks:** Brawl – last one standing is 1st, then reverse order of knockout.
+  King of the Hill – most time on the hill. Race – finishing order, then distance. Boss Fight – most damage.
+  Team Battle – no places: everyone on the **winning team gets 3**.
+- **Ties** (same time or damage) share the higher place.
+- **Achievements:** bonus points for things your monster does. Each is +1 unless it says otherwise; one
+  monster can earn several. Shown on the TV with an icon after the battle.
+  - **Brawl:** 💥 Knockout (+1 each) · 🩸 First Blood (first knockout of the fight) · 🫣 Close Call (finish top 3 with under 10% health) · 🎯 Giant Slayer (knock out the monster leading the scoreboard)
+  - **King of the Hill:** 💥 Knockout (+1 each) · 👑 Royal Guard (longest single stay on the hill) · 🚪 Bouncer (shove the most monsters off the hill) · 🔔 At the Bell (on the hill when time runs out)
+  - **Race:** 💥 Knockout (+1 each) · ⏱️ Fastest Lap · 🔁 Lapper (+1 for each monster you lap) · 🦘 Shortcut (use a shortcut)
+  - **Boss Fight:** 🔨 Body Breaker (+1 each boss body you break) · 🗡️ Final Blow (+2; not given if the boss survives) · 🛡️ Iron Will (never knocked out) · 😤 Bait (the boss chased you the longest)
+  - **Team Battle:** 💥 Knockout (+1 each) · ⭐ MVP (most damage in the fight, either team) · 🧍 Last Stand (you were the only one left on your team, and your team still won) · 🛡️ Survivor (never knocked out)
+- **Round 5 counts double.**
+- The TV shows a **scoreboard** after every round.
+
+## Creatures
+
+### Stats
+Every monster has these stats. **Any part can change any stat** (most parts change only a few). A monster's
+stat is the total from its head, body and legs.
+
+| Stat | What it does |
 |---|---|
-| Head | Attack |
-| Body | Survival |
-| Legs | Movement |
+| **Attack Damage** | Damage per hit |
+| **Attack Speed** | How often it attacks |
+| **Knockback** | How far its hits push the target |
+| **Reach** | How far away its attack can hit (short = bite, medium = long beak, long = tongue, web or flame) |
+| **Health** | How much damage it can take before it's knocked out |
+| **Armor** | Cuts a share off every hit it takes |
+| **Weight** | Heavier monsters get pushed less by knockback (and wind) |
+| **Movement Speed** | How fast it walks |
+| **Dodge** | Chance that a hit misses it completely |
+| **Special Abilities** | Unique tricks on certain parts |
 
-Some parts have extra effects too (for example, wings let you fly **and** add a claw attack).
+### Labels
+Yes/no, checked by maps and modes. A monster has a label if any of its parts gives it.
 
-- Every animal's parts are **equally likely** to appear.
-- **Dragon parts are expensive.**
-- Starting monsters are three random non-Dragon parts.
-- Players name their monster, typed or random.
-- Dying **never** removes a part. Your monster is back next round.
-
-## The six starting animals
-
-| Animal | Head | Body | Legs |
-|---|---|---|---|
-| **Shark** | Big damage | Some hide | Tail fin: fast in water, flops on land |
-| **Turtle** | Sharp beak that holds on | Very tough shell | Verrrry slow, can't be knocked over |
-| **Chicken** | Beak, some damage, fast and weak | Feathers: very fragile, boosts speed, boosts flying if you have wings | Runs very fast, dodges, zigzags |
-| **Frog** | Tongue yanks enemies closer | No damage from falls or knocks | Leaps over hazards and swims |
-| **Dragon** | Very good damage and flame breath | Fireproof, heavy armor | Wings: flying plus a claw attack |
-| **Goat** | Knocks enemies back | Woolly, soaks up hits | Fast hooves with an extra hoof attack |
-
-### Star ratings (1 = worst, 5 = best)
-
-Starting values, to be tuned after watching real battles.
-
-| Animal | Head (damage) | Body (health) | Legs (speed) |
-|---|---|---|---|
-| Shark | 5 | 3 | 2 (5 in water) |
-| Turtle | 3 | 5 | 1 |
-| Chicken | 2 | 1 | 5 |
-| Frog | 2 | 3 | 3 |
-| Dragon | 4 | 4 | 3 |
-| Goat | 3 | 3 | 4 |
-
-**Later animals:** Slime, Bat, Cockroach (Crab, Gorilla, Penguin and others are ideas ⚠).
-
-## Phase 1: Arena
-
-### Choosing
-
-- The TV shows two arenas and everyone votes on their phone (about 10 seconds).
-- The player in last place gets two votes.
-- No arena repeats in a game. If only one is left, it is chosen automatically.
-
-### The arenas
-
-| Arena | What happens | Extra money |
-|---|---|---|
-| **Lava Pit** | A platform surrounded by lava that slowly floods inward | None |
-| **The Big Flood** | Water rises until only a few islands remain | None |
-| **Mount Peril** | A mountain with ledges; hold the top to earn | Up to about 5 |
-| **Cash Grab** | Money rains down; grab it while fighting | Up to about 5 |
-| **Desert** | Random winds can blow monsters into sink holes | None |
-
-- No arena knocks a monster out instantly; hazards drain health or slow you
-- **Desert details:** blowing sand and an arrow warn of each gust. A monster in a sink hole is
-  stuck and losing health until it struggles out. Turtle legs resist wind. Chicken bodies are blown
-  furthest.
-
-### Final round: The Last Dance
-
-Dance themed, combining elements of all the other arenas.
-
-Details:
-
-- A light-up disco floor. Tiles turn to lava, the fog machine floods the floor, a rising DJ stage
-  pays whoever holds it, confetti cannons rain money, and a giant fan blows monsters into trapdoors.
-- Events come one at a time, then two at once near the end.
-- The music sometimes stops and everyone freezes for a second.
-- Monsters dance when idle, and the winner gets a victory dance.
-
-## Phase 2: Store
-
-Everyone shops at the same time on their phone.
-
-- **Buying a part you already have levels it up.**
-- No extras (hats, weapons, pets) to start with.
-
-Details:
-
-| Rule | Value |
+| Label | Meaning |
 |---|---|
-| Time | 45 seconds |
-| Starting money | 10 coins |
-| Shop size | 4 random parts |
-| Normal part | 3 coins |
-| Dragon part | 6 coins |
-| Reroll | 1 coin |
-| Replacing a part | Old part sells automatically for 1 coin |
-| Lock | Hold a part in your shop until next round |
-| Last place | Gets one free random part |
-| Levels | Up to level 3; each level adds 1 star and the part looks bigger |
+| **Swimming** | Moves well in water (each part says how fast) |
+| **Flying** | Flies over gaps, water, lava and sinkholes at full speed; no fall damage |
+| **Leaping** | Hops over gaps, logs, snowdrifts and stepping stones |
+| **Fireproof** | No damage from lava or burning |
+| **Warm** | No cold slowdown or cold damage on the Arctic, but hurt by Desert heat |
+| **Climbing** | Walks up trees, rock walls and cliffs |
 
-### Betting
+### Combos
+Some parts change other parts:
+1. **A part boosts another part**, e.g. Chicken body makes Flying faster; a heavy Turtle body makes Goat hoof kicks push harder.
+2. **Parts that work together**, e.g. Frog head (pull in) + Goat legs (kick away).
 
-After shopping, you may bet on one monster. Bets are made against these payouts. The number is the
-total you get back for each coin staked:
+**No matching-animal bonus.** There is no Purebred or same-animal bonus: mixing animals is the point.
 
-| Players | Pick finishes 1st | 2nd | 3rd |
-|---|---|---|---|
-| 4–5 | ×3 | nothing | nothing |
-| 6–7 | ×3 | ×2 | nothing |
-| 8 | ×3 | ×2 | ×1 (money back) |
+### Effects
+- **Burning:** small damage over a few seconds. Fireproof monsters don't burn.
+- **Poison:** damage over a few seconds (Snake's stacks; Spider's is weaker but also slows).
+- **Slam damage:** a monster knocked back hard into a wall, tree, rock or another monster takes damage. The faster
+  it was flying, the more it hurts. Small pushes never slam. Only the flying monster is hurt. A slam that knocks a
+  monster out counts as a knockout for whoever hit it.
+- **Fall damage:** falling into a gap, hole or sinkhole hurts. The monster is **stunned for 1 second, then climbs
+  out** (Race: at the gap's far side or last checkpoint). Frog and Chicken bodies take **no** fall damage; Frog
+  bodies also take no slam damage.
 
-Stake 0–3 coins, you may bet on your own monster, and bets are revealed before the fight.
+## Part sheet
 
-## Phase 3: Battle
+Stat changes: +1 a little better, +2 clearly better, +3 a lot better (minus = worse). Not listed = no change.
+Starting values, to be tuned after watching real battles. Some parts are meant to be better than others.
 
-- **One big free-for-all.** All monsters fight at once.
-- **Hands-off:** monsters move and attack on their own.
-- Each player has **one cheer button**, usable once per battle.
+**🦈 Shark**
+- **Head – Huge Chomp:** Attack Damage +3, Attack Speed −1, Knockback +1, Reach short.
+  *Frenzy:* attack speed goes up each time it hits the **same target in a row** (resets when it switches target).
+- **Body – Fish Skin:** Health +2, Armor +1, Weight +2. In water: a little faster and attacks slightly faster.
+  Head attaches in front.
+- **Legs – Tail Fin:** Movement Speed −2 on land, +4 in water; attacks slightly faster in water. Label **Swimming**.
+  *Flop:* moves in bursts on land.
 
-Details:
+**🐢 Turtle**
+- **Head – Snapping Beak:** Attack Damage +1, Knockback −1, Reach short.
+  *Lock Jaw:* every few seconds it bites and holds on; the held monster can't move for about 1 second.
+- **Body – Shell:** Health +2, Armor +3, Weight +3, Movement Speed −1, Dodge −1. Head attaches in front.
+  *Hide in Shell:* once per battle, below 25% health, it pulls in for 3 s: can't move or attack, takes almost no damage.
+- **Legs – Stumpy Feet:** Movement Speed −3 on land, Weight +2. Label **Swimming** (slower than Shark).
+  *Planted:* knockback against it is cut by **50%**.
 
-- The view is from the side and slightly above.
-- Each monster mostly attacks the closest enemy, sometimes whoever hit it last.
-- The cheer gives a few seconds of extra speed and damage, shown with a glow and the player's name.
-- Health comes from the body, damage from the head, speed from the legs, with a little luck.
-- At zero health a monster pops into rubbery pieces and is out for the round.
-- After about 60 seconds, sudden death shrinks the arena.
-- Flyers must land now and then.
-- The arena is smaller with fewer players.
-- Each monster shows its player's color and name.
-- The host adds silly captions.
+**🐔 Chicken**
+- **Head – Pecker:** Attack Damage −1, Attack Speed +3, Knockback −1, Reach short.
+  *Eye Poke:* each peck has about a 10% chance to make the target miss its next attack.
+  *Running Around Like a Headless Chicken:* when the monster reaches 0 health it **runs around wildly for
+  3 seconds, then is knocked out**. During those 3 s its head does no damage, it **still scores** (hill time,
+  race progress), and other monsters keep attacking it but do no damage. The knockout goes to whoever brought it to 0.
+- **Body – Feathers:** Health −2, Armor −1, Weight −2, Movement Speed +1, Attack Speed +1, Dodge +1.
+  *Flutter:* no fall damage. Combo *Feathered Flight:* with **Flying**, it flies faster and dodges more.
+- **Legs – Runner Legs:** Movement Speed +3, Dodge +2, Weight −1. *Zigzag:* harder to hit while moving.
 
-## Money
+**🐸 Frog**
+- **Head – Sticky Tongue:** Attack Damage −1, Knockback −1, Reach **long**.
+  *Yank:* every few seconds the tongue grabs a monster from far away and pulls it up close.
+- **Body – Rubbery Body:** Health +1, Weight −1, Dodge +1. *Bouncy:* no damage from falls or slams.
+  Takes **50% more knockback**.
+- **Legs – Springy Legs:** Movement Speed +1. Labels **Leaping** and **Swimming** (faster than Turtle, slower
+  than Shark). *Hop:* moves in big hops over gaps, hazards and even other monsters.
 
-| You earn | Coins |
-|---|---|
-| Showing up | 3 |
-| Each knockout | 2 |
-| Finishing 1st | 6 |
-| Finishing 2nd | 4 |
-| Finishing 3rd | 2 |
+**🐐 Goat**
+- **Head – Battering Horns:** Knockback +3, Reach short.
+  *Ram:* every few seconds, a short running start and a headbutt with **double knockback**.
+- **Body – Woolly Coat:** Health +1, Weight +1. Label **Warm**. *Wool:* soaks a fixed amount off every hit.
+  *Flammable:* burning lasts twice as long.
+- **Legs – Hooves:** Movement Speed +2, Knockback +1. Label **Climbing**. *Hoof Kick:* an extra kick every few
+  seconds that does a small amount of damage and knocks back. *Sure-Footed:* doesn't slide on ice.
 
-- Mount Peril and Cash Grab can add up to about 5 each.
-- **The Last Dance pays triple** battle money. Betting payouts do not change.
-- There is no bounty on the leader.
+**🦌 Stag**
+- **Head – Antlers:** Attack Damage +1, Knockback +1. *Antler Guard:* every hit it takes does a little damage back to the attacker.
+- **Body:** Health +1, Movement Speed +1. Label **Warm**.
+- **Legs – Hooves:** Movement Speed +3 (faster than Goat). *Hoof Kick* like Goat's. **Can't climb.**
 
-**Winner:** most money after the last round. Tiebreak: most knockouts, then a shared win.
+**🕷️ Spider**
+- **Head – Fangs:** Attack Damage +1. *Venom:* poison (less than Snake's) that also **slows** the target.
+- **Body:** Health −1, Weight −1. *Web Shot:* every few seconds, a web at a far-away monster slows it by half for 2 s.
+- **Legs:** Movement Speed −1. Label **Climbing**.
+
+**🐍 Snake**
+- **Head – Fangs:** Attack Damage +1. *Poison Bite:* poison that stacks if it bites again.
+- **Body – Scales:** Armor +2, Dodge +1.
+- **Legs – Slither:** no legs; the body lies along the ground. Label **Swimming**. *Low and Slippery:* harder to
+  knock back. *Sidewinder:* faster on Desert sand.
+
+**🐧 Penguin**
+- **Head – Pointy Beak:** Attack Damage +1, Reach **medium**.
+- **Body:** Labels **Warm** and **Swimming**. *Belly Slide:* faster on ice.
+- **Legs – Waddle:** Movement Speed −2 on land, +4 on ice. (Body and legs ice boosts stack.)
+
+**🦭 Walrus**
+- **Head – Tusks:** Attack Damage **+4** (most in the game), Attack Speed −3 (very slow).
+  *Haul Out:* climbs out of water and holes instantly.
+- **Body – Blubber:** Health **+4** (most in the game), Dodge −2, Weight +3, no armor. Label **Warm**.
+  Heavy, so it almost always cracks thin ice.
+- **Legs – Flippers:** Movement Speed −2 on land (steady, faster than Shark's flop); in water about as fast as
+  Frog. Label **Swimming**. *Belly Flop:* when it gets out of the water, it flops onto the nearest monster for a small hit.
+
+**🐉 Dragon (Mythic)**
+- **Head – Dragon Maw:** Attack Damage +2, Knockback +1, Reach short (bite) plus long (flame).
+  *Flame Breath:* about every 5 s, a cone of fire hits every monster in front of it and sets them **burning**.
+- **Body – Dragon Scales:** Health +3, Armor +2, Weight +3, Movement Speed −1. Label **Fireproof**.
+- **Legs – Dragon Wings:** Movement Speed +2, Weight −1. Label **Flying**. *Claw Swipe:* extra claw attack every few seconds.
+
+**🔥 Phoenix (Mythic)**
+- **Head – Fire Beak:** fast pecks that set targets **burning**.
+- **Body – Rebirth:** Health −1. Label **Fireproof**. *Rebirth:* once per battle, when knocked out, it bursts into
+  flames (damaging everyone nearby) and comes back with half health. The knockout point still counts.
+- **Legs – Fire Wings:** Label **Flying**. *Fire Trail:* leaves a trail of fire that burns monsters who walk
+  through it (small damage only).
+
+**Animal count:** 10 common (Shark, Turtle, Chicken, Frog, Goat, Stag, Spider, Snake, Penguin, Walrus) and
+2 Mythic (Dragon, Phoenix).
+
+## Maps
+
+Every map works with every mode. Each lists its features, then its layout per mode.
+
+**🏜️ Desert**
+- **Wind gusts:** about every 10 s, a gust blows across the map from a random direction (the TV shows a warning
+  arrow first). Heavier monsters are pushed less.
+- **Sinkholes:** sandy pits that slowly pull in nearby monsters. Falling in = fall damage, 1 s stun, climb out.
+  Flying floats over, Leaping hops across.
+- **Cacti:** slamming into one does extra slam damage (Frog body still takes none).
+- **Rock walls:** Climbing monsters walk over them; everyone else goes around.
+- **Heat:** Warm monsters are a little slower and take a very small amount of heat-exhaustion damage over time.
+- **Brawl / Team Battle:** open sand, a few cacti and rocks, 2–3 sinkholes.
+- **King of the Hill:** the hill is on top of a **mesa** in the middle, with ramps on two sides; Climbers go up the
+  walls. Gusts blow monsters off the top.
+- **Race:** a loop through a canyon. Shortcuts: over a rock wall (Climbing) or across a sinkhole field (Leaping or
+  Flying). A gusty stretch pushes racers toward the pits.
+- **Boss Fight:** open sand with sinkholes; the boss is too heavy for the wind.
+
+**❄️ Arctic**
+- **Ocean all around the edge**, plus **cracks in the ice** and **ponds** of open water. Icy water: Swimmers move
+  well; everyone else is slow and struggles out.
+- **Cold:** monsters that aren't Warm are a little slower and take a very small amount of cold damage over time.
+- **Ice patches:** monsters slide, so knockback sends them much farther. Goat legs don't slide; Penguin parts are faster.
+- **Thin ice:** heavy monsters crack through into the water.
+- **Snowdrifts:** slow everyone walking through; Leaping and Flying go over.
+- **Ice cliffs:** Climbing monsters go over; everyone else goes around.
+- **Brawl / Team Battle:** a frozen lake in the middle with thin ice, snowdrifts and ice cliffs around it.
+- **King of the Hill:** the hill sits on an ice patch.
+- **Race:** a loop around the frozen lake. Shortcuts: across the thin ice, or over an ice cliff (Climbing).
+- **Boss Fight:** on the frozen lake; the boss cracks the ice as it moves, leaving water holes.
+
+**🌲 Forest**
+- **Trees:** block movement; knockback into one = slam damage. **Climbing** monsters can go up a tree: only
+  long-reach attacks and Flying monsters can reach them there, and they can **drop onto enemies** for a bonus hit.
+- **Bushes:** monsters inside are **hidden** and can only be attacked from close range.
+- **Burning bushes:** Dragon or Phoenix fire sets a bush alight for a few seconds, burning anyone inside.
+- **Fallen logs:** Leaping hops over; everyone else climbs over slowly.
+- **Stream:** runs through the map. Swimmers glide along it; others cross slowly or use a small bridge.
+- **Brawl / Team Battle:** a clearing ringed by trees and bushes, the stream along one side.
+- **King of the Hill:** the hill is a **giant tree stump** in a clearing, with trees close by for climbers to drop from.
+- **Race:** a winding trail between trees. Shortcuts: down the stream (Swimming) or over a log pile (Leaping or Flying).
+- **Boss Fight:** the boss **knocks trees over** as it moves; falling trees hit monsters underneath.
+
+**🏝️ Island**
+- **1 to 5 islands of different sizes**, laid out at random each battle, with ocean around and between them.
+  The biggest island always has room for everyone. Shallow water between close islands.
+- **Ocean:** swimmers move freely (and can fight from the water); everyone else wades slowly.
+- **Tide:** about every 20 s it comes in and the islands shrink (small ones may go under), then goes back out.
+- **Palm trees:** Climbing monsters can go up them. Slamming into a palm drops a **coconut** that bonks anyone underneath.
+- **Rocky points:** Climbing monsters go over; everyone else goes around.
+- **Brawl / Team Battle:** monsters start spread across the islands; non-swimmers have to wade over to fight.
+- **King of the Hill:** the hill is on one of the smaller islands. At high tide, only swimmers get there easily.
+- **Race:** the loop goes from island to island through shallow crossings. Swimmers can cut straight across open water.
+- **Boss Fight:** the boss starts on the biggest island; its **stomp makes a wave** that washes nearby monsters toward the sea.
+
+**🌋 Lava**
+- **Lava:** standing in it does heavy damage and sets monsters **burning**. Fireproof walks through; Flying crosses over.
+- **Eruptions:** about every 15 s the volcano spits **lava blobs** (a shadow shows where each lands). Each leaves a
+  small burning puddle for a few seconds.
+- **Stepping stones:** paths across lava streams. Leaping hops across quickly; everyone else is slow and careful.
+- **Obsidian rocks:** Climbing monsters go over; everyone else goes around.
+- **Brawl / Team Battle:** a round rock platform surrounded by lava, with a few lava cracks inside.
+- **King of the Hill:** the hill is a rock island in the middle of a lava lake, reached by stepping stones.
+- **Race:** a loop around the volcano. Shortcut: across a lava stream (Fireproof, Flying, or Leaping on the
+  stones); everyone else takes the long bridge.
+- **Boss Fight:** the boss's stomps **crack the floor**, opening new lava cracks.
+
+## Art
+
+- **Side view**, pixel art, monsters face right. Each monster is a head, a body and legs drawn separately.
+- **Attach points:** each **body** marks a "neck spot" (where the head goes) and a "hip spot" (where the legs go).
+  Heads and legs mark which of their own pixels plug in. So Shark, Turtle and Walrus bodies have the head
+  **in front**, Chicken has it **on top**, and Snake "legs" let the body lie along the ground.
+- Before building, a **preview page** shows every head/body/legs combination so the user can check nothing looks broken.
+- Mythic part cards have a purple outline. Higher-level parts are drawn bigger.
 
 ## Ideas for later (not part of the first version)
 
-Hats, weapons and pets; full-set bonuses; deadly deals; scars and trophies; more arenas (Blackout,
-Ice Rink, Low Gravity, Meat Grinder).
+- More modes: Tournament (1v1 bracket), Survival, Treasure Grab.
+- More animals: Slime, Bat, Cockroach, Crab, Porcupine, Skunk, Gorilla; Mythic: Kraken, Unicorn.
+- Hats, weapons and pets; scars and trophies.
 
-## Suggested build order ⚠
+## Build order
 
-Start only when the user says to build.
+Build in steps; the user tries each one before the next.
 
-1. Four animals and one simple arena: does watching a battle feel fun?
-2. Store, money and betting.
-3. All six animals, all arenas and The Last Dance.
+1. ✅ **New game flow on one map:** remove store, money, betting and cheer; add voting, creature making
+   (parts, merging, storage, Mythic, catch-up), points and achievements, and the new stats. Brawl on Lava,
+   with the current 4 animals moved to the new stat system.
+2. **All 12 animals:** their parts, specials, labels and sprites, with the new attach points (preview page first).
+3. **The other modes:** King of the Hill, Race, Team Battle, then Boss Fight (boss concept page first).
+4. **The other maps:** Desert, Arctic, Forest, Island, plus the full Lava features.

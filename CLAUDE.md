@@ -105,13 +105,16 @@ Captain faces are 24×24 pixel-art portraits in `portraits.js` (keyed by Captain
   tabs with dispatched keyboard events and don't rely on their `setInterval`.
 - Real phones can't reach localhost. Test on the live site after pushing.
 
-## ARENA
+## Biologists Arena (was ARENA)
 
-Monster game-show party game, being built in steps. Rules: `docs/arena-rules.md` (source of truth).
-Steps 1–2 are built: a playable 5-round game (store, levels, bets, money) with Shark, Turtle, Chicken,
-Goat on Lava Pit only. In the game menu (minPlayers is 2 for testing; designed for 4–8). Code also has
-`host.js`, `controller.js`, `economy.js`, `ui.js`, `css/arena.css`. Still to do: Frog, Dragon, the other
-arenas, arena voting and The Last Dance. A TV-only test battle is at
-`docs/arena-battle-test.html`. Code in `js/games/arena/`: `data.js` (balance numbers), `sprites.js`
-(head/body/legs pixel parts), `battle.js` (DOM-free simulation, safe to run thousands of times for
-balance), `render.js` (TV canvas).
+Monster game-show party game, folder `js/games/arena/` (id `arena`). Rules: `docs/arena-rules.md`
+(source of truth). **Redesigned Dec 2026:** no store, money, betting or cheer; each round is
+vote (map + mode) → creature making (random parts, merging, 2 storage slots) → hands-off battle, scored in
+points with achievements. 5 modes (Brawl, King of the Hill, Race, Boss Fight, Team Battle), 5 maps, 12 animals.
+**Build step 1 is done** (new flow: vote, draft, build, points and achievements; Brawl on Lava; Shark, Turtle,
+Chicken, Goat on the new stat system). Next: step 2 of the build order at the end of the rules doc. In the game menu (minPlayers is 2 for testing;
+designed for 4–8). Code: `data.js` (balance numbers), `sprites.js` (head/body/legs pixel parts),
+`stats.js` (parts → real numbers and phone bars), `parts.js` (draft, building, merging, points),
+`battle.js` (DOM-free simulation, safe to run thousands of times for balance), `render.js` (TV canvas),
+`host.js`, `controller.js`, `ui.js`, `css/arena.css`. TV-only test battle:
+`docs/arena-battle-test.html`.

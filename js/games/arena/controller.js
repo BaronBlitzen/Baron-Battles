@@ -1,33 +1,33 @@
-// ARENA – phone side: name your monster, shop, bet, and cheer.
+// Biologists Arena – phone side: name your monster, vote, draft parts, build, then watch.
 import { escapeHtml } from '../../supabase.js';
-import { ANIMALS, SLOTS, HEADS, BODIES, LEGS, STORE, MAX_LEVEL, BET_LIMIT, MONSTER_NAMES } from './data.js';
+import { ANIMALS, SLOTS, PARTS, MAPS, MODES, MONSTER_NAMES, MAX_LEVEL, LABELS } from './data.js';
 import { monsterSprite } from './sprites.js';
-import { loadStyles, partsLine, SLOT_NAMES } from './ui.js';
-
-const PART_TEXT = { head: HEADS, body: BODIES, legs: LEGS };
+import { monsterStats, statBars } from './stats.js';
+import { loadStyles, SLOT_NAMES } from './ui.js';
 
 export function mount({ container, me, sendInput }) {
   loadStyles();
   container.innerHTML = `
     <div class="arp">
-      <div class="arp-head"><span class="arp-name"></span><span><span class="arp-coins"></span><span class="arp-timer"></span></span></div>
+      <div class="arp-head"><span class="arp-name"></span><span><span class="arp-points"></span><span class="arp-timer"></span></span></div>
       <div class="arp-body"></div>
     </div>`;
   const body = container.querySelector('.arp-body');
   const nameEl = container.querySelector('.arp-name');
-  const coinsEl = container.querySelector('.arp-coins');
+  const pointsEl = container.querySelector('.arp-points');
   const timerEl = container.querySelector('.arp-timer');
 
   let state = null, mine = null, myId = me.id;
   let shownKey = '';
-  let pick = null, stake = 1; // bet being made
+  let sel = null; // build: the part picked up, { in: 'tray' | 'storage', at }
   let endsAt = 0;
 
   const timer = setInterval(() => {
     timerEl.textContent = endsAt ? ` ⏱ ${Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))}` : '';
   }, 250);
 
-  const picture = (monster) => `<canvas class="arp-pic" data-sprite='${JSON.stringify(monster)}'></canvas>`;
+  const monsterOf = (p) => ({ ...p.parts, levels: p.levels });
+  const picture = (monster, cls = '') => `<canvas class="arp-pic ${cls}" data-sprite='${JSON.stringify(monster)}'></canvas>`;
   function paintPictures() {
     for (const canvas of body.querySelectorAll('[data-sprite]')) {
       const sprite = monsterSprite(JSON.parse(canvas.dataset.sprite));
@@ -36,79 +36,130 @@ export function mount({ container, me, sendInput }) {
       canvas.getContext('2d').drawImage(sprite, 0, 0);
     }
   }
-  const monsterOf = (p) => ({ ...p.parts, levels: p.levels });
+  const stars = (level) => '★'.repeat(level) + '☆'.repeat(MAX_LEVEL - level);
+
+  // One part as a card. `attrs` makes it tappable.
+  function partCard(part, { attrs = '', note = '', cls = '' } = {}) {
+    if (!part) return `<button type="button" class="arp-part empty ${cls}" ${attrs}><small>Empty storage</small>${note}</button>`;
+    const info = PARTS[part.slot][part.animal];
+    const animal = ANIMALS[part.animal];
+    const labels = (info.labels ?? []).map((l) => LABELS[l]).join(' ');
+    return `<button type="button" class="arp-part ${animal.mythic ? 'mythic' : ''} ${cls}" ${attrs}>
+      <span class="arp-part-top"><b>${animal.icon} ${animal.name} ${SLOT_NAMES[part.slot].toLowerCase()}</b><span class="arp-stars">${stars(part.level)}</span></span>
+      <small><i>${info.name}.</i> ${info.text}</small>${labels ? `<small class="arp-labels">${labels}</small>` : ''}${note}
+    </button>`;
+  }
+
+  function bars(p) {
+    const stats = monsterStats(monsterOf(p));
+    const labels = [...stats.labels].map((l) => LABELS[l]).join(' ');
+    return `<div class="arp-bars">${statBars(stats).map((b) =>
+      `<span>${b.name}</span><span class="arp-bar">${'<i></i>'.repeat(b.value)}${'<i class="off"></i>'.repeat(5 - b.value)}</span>`).join('')}</div>
+      ${labels ? `<p class="arp-labels">${labels}</p>` : ''}`;
+  }
+
   const waiting = (title, sub) => `<div class="arp-wait">${picture(monsterOf(mine))}<h2>${title}</h2><p class="muted">${sub}</p></div>`;
 
-  function offerCard(offer, index) {
-    if (!offer) return '<li class="arp-offer sold">Sold</li>';
-    const { slot, animal } = offer;
-    const gift = index === 'gift';
-    const cost = gift ? 0 : ANIMALS[animal].cost;
-    const same = mine.parts[slot] === animal;
-    const maxed = same && mine.levels[slot] >= MAX_LEVEL;
-    const what = maxed ? 'Already at top level'
-      : same ? `Level up to ${mine.levels[slot] + 1}`
-        : `Replaces ${ANIMALS[mine.parts[slot]].name}${mine.levels[slot] > 1 ? ` (level ${mine.levels[slot]})` : ''}, +${STORE.sellBack} 🪙 back`;
-    return `<li class="arp-offer ${gift ? 'gift' : ''} ${offer.locked ? 'locked' : ''}">
-      <div><b>${ANIMALS[animal].name} ${SLOT_NAMES[slot].toLowerCase()}</b>
-        <small>${PART_TEXT[slot][animal].text}</small><small class="what">${gift ? 'FREE gift! ' : ''}${what}</small></div>
-      <button type="button" class="arp-buy" data-act="buy" data-index="${index}" ${maxed || mine.coins < cost ? 'disabled' : ''}>${gift ? 'Free' : `${cost} 🪙`}</button>
-      ${gift ? '' : `<button type="button" class="arp-lock" data-act="lock" data-index="${index}" aria-label="Keep for next round">${offer.locked ? '🔒' : '🔓'}</button>`}
-    </li>`;
+  // ---------- building ----------
+  function selectedPart() {
+    if (!sel) return null;
+    if (sel.in === 'tray') return mine.tray.find((p) => p.uid === sel.at) ?? null;
+    return mine.storage[sel.at] ?? null;
+  }
+
+  // What dropping the selected part on a place would do, or null if it can't go there.
+  function dropNote(place) {
+    const part = selectedPart();
+    if (!part) return null;
+    const there = place.in === 'slot'
+      ? { slot: place.at, animal: mine.parts[place.at], level: mine.levels[place.at] }
+      : mine.storage[place.at];
+    if (place.in === sel.in && place.at === sel.at) return null;
+    if (place.in === 'slot' && part.slot !== place.at) return null;
+    if (there && there.animal === part.animal && there.slot === part.slot) {
+      return Math.max(there.level, part.level) < MAX_LEVEL ? `Level up to ${Math.min(MAX_LEVEL, there.level + part.level)}` : null;
+    }
+    return place.in === 'slot' ? 'Equip' : there ? 'Swap' : 'Store';
+  }
+
+  function buildView() {
+    if (mine.ready) return waiting('Monster ready!', 'Waiting for the others… Watch the TV.');
+    const part = selectedPart();
+    const target = (place) => {
+      const note = dropNote(place);
+      return note ? { cls: 'target', note: `<small class="arp-do">👉 ${note}</small>`, attrs: `data-act="drop" data-in="${place.in}" data-at="${place.at}"` } : null;
+    };
+    const slots = SLOTS.map((s) => {
+      const p = { slot: s, animal: mine.parts[s], level: mine.levels[s] };
+      return partCard(p, target({ in: 'slot', at: s }) ?? { cls: 'fixed' });
+    }).join('');
+    const storage = mine.storage.map((p, i) => {
+      const t = target({ in: 'storage', at: i });
+      if (t) return partCard(p, t);
+      const on = sel?.in === 'storage' && sel.at === i;
+      return partCard(p, p ? { attrs: `data-act="sel" data-in="storage" data-at="${i}"`, cls: on ? 'on' : '' } : { cls: 'fixed' });
+    }).join('');
+    const tray = mine.tray.map((p) => partCard(p, {
+      attrs: `data-act="sel" data-in="tray" data-at="${p.uid}"`, cls: sel?.in === 'tray' && sel.at === p.uid ? 'on' : '',
+    })).join('');
+    const bonus = mine.bonus ? `<h3>🎁 Lab Bonus: pick one (only you can see these)</h3>
+      <div class="arp-parts">${mine.bonus.map((p) => partCard(p, { attrs: `data-act="bonus" data-uid="${p.uid}"` })).join('')}</div>` : '';
+    const hint = part ? 'Now tap where it goes (glowing cards). Tap it again to put it back.'
+      : mine.tray.length ? 'Tap a new part, then tap where it goes. Same animal and slot = level up!'
+        : 'All set? Tap Ready. Unused new parts go back to the lab.';
+    return `<div class="arp-mine">${picture(monsterOf(mine))}<div>${bars(mine)}</div></div>
+      <p class="arp-hint">${hint}</p>
+      ${bonus}
+      ${mine.tray.length ? `<h3>New parts</h3><div class="arp-parts">${tray}</div>` : ''}
+      <h3>Your monster</h3><div class="arp-parts">${slots}</div>
+      <h3>Storage</h3><div class="arp-parts">${storage}</div>
+      <button type="button" class="big-btn" data-act="ready">Ready</button>`;
   }
 
   function view() {
     const { phase } = state;
     if (phase === 'setup') {
       if (mine.ready) return waiting(escapeHtml(mine.name), 'Your monster is ready. Watch the TV!');
-      return `<div class="arp-wait">${picture(monsterOf(mine))}<p>${partsLine(mine)}</p>
+      return `<div class="arp-wait">${picture(monsterOf(mine))}
+        <div class="arp-parts">${SLOTS.map((s) => partCard({ slot: s, animal: mine.parts[s], level: mine.levels[s] }, { cls: 'fixed' })).join('')}</div>
         <form class="arp-form"><input name="monster" maxlength="16" value="${escapeHtml(mine.name)}" autocomplete="off" aria-label="Monster name">
         <button type="button" class="big-btn ghost" data-act="random">🎲 Random name</button>
         <button type="submit" class="big-btn">Ready</button></form></div>`;
     }
-    if (phase === 'shop') {
-      if (mine.ready) return waiting('Shopping done', 'Waiting for the others…');
-      return `<div class="arp-mine">${picture(monsterOf(mine))}<ul>${SLOTS.map((s) =>
-        `<li><b>${SLOT_NAMES[s]}:</b> ${ANIMALS[mine.parts[s]].name}${mine.levels[s] > 1 ? ` (level ${mine.levels[s]})` : ''}</li>`).join('')}</ul></div>
-        <ul class="arp-list">${mine.gift ? offerCard(mine.gift, 'gift') : ''}${mine.shop.map(offerCard).join('')}</ul>
-        <button type="button" class="big-btn ghost" data-act="reroll" ${mine.coins < STORE.rerollCost ? 'disabled' : ''}>Reroll (${STORE.rerollCost} 🪙)</button>
-        <button type="button" class="big-btn" data-act="ready">Ready to fight</button>`;
+    if (phase === 'vote') {
+      const group = (kind, table) => `<h3>${kind === 'map' ? 'Map' : 'Game mode'}</h3><div class="arp-choices">${state.options[kind].map((id) =>
+        `<button type="button" class="${mine.vote[kind] === id ? 'on' : ''}" data-act="vote" data-kind="${kind}" data-id="${id}">${table[id].icon} ${table[id].name}</button>`).join('')}</div>`;
+      return `${group('map', MAPS)}${group('mode', MODES)}
+        <p class="muted">${mine.ready ? 'Vote in! You can still change it.' : 'Tap one map and one mode.'}</p>`;
     }
-    if (phase === 'bet') {
-      if (mine.ready) return waiting(mine.bet ? 'Bet placed' : 'No bet', 'Watch the TV!');
-      const max = Math.min(BET_LIMIT, mine.coins);
-      const pays = state.payouts.map((x, i) => `${['1st', '2nd', '3rd'][i]} ×${x}`).join(', ');
-      return `<p class="muted">Pick a monster. Pays: ${pays}.</p>
-        <ul class="arp-list">${Object.entries(state.players).map(([id, p]) => `
-          <li><button type="button" class="arp-pick ${pick === id ? 'on' : ''}" data-act="pick" data-id="${id}" style="--c:${p.color}">
-            ${picture(monsterOf(p))}<span><b>${escapeHtml(p.name)}${id === myId ? ' (you)' : ''}</b><small>${partsLine(p)}</small></span></button></li>`).join('')}</ul>
-        <div class="arp-stakes">${[1, 2, 3].map((n) =>
-          `<button type="button" class="${stake === n ? 'on' : ''}" data-act="stake" data-n="${n}" ${n > max ? 'disabled' : ''}>${n} 🪙</button>`).join('')}</div>
-        <button type="button" class="big-btn" data-act="bet" ${pick && max ? '' : 'disabled'}>Place bet</button>
-        <button type="button" class="big-btn ghost" data-act="nobet">No bet</button>`;
+    if (phase === 'draft') {
+      const picks = mine.tray.length ? `<h3>Your picks</h3><div class="arp-parts">${mine.tray.map((p) => partCard(p, { cls: 'fixed' })).join('')}</div>` : '';
+      const top = `<div class="arp-mine">${picture(monsterOf(mine))}<div class="arp-mini">${SLOTS.map((s) =>
+        `<div><b>${SLOT_NAMES[s]}:</b> ${ANIMALS[mine.parts[s]].name} ${stars(mine.levels[s])}</div>`).join('')}
+        <div><b>Storage:</b> ${mine.storage.map((p) => (p ? `${ANIMALS[p.animal].name} ${p.slot}` : 'empty')).join(', ')}</div></div></div>`;
+      if (mine.picked || !mine.pack) return `${top}<h2>Waiting for the others…</h2>${picks}`;
+      return `${top}<h3>Pick ${state.pickNo + 1} of 3: keep one, the rest go to the next player</h3>
+        <div class="arp-parts">${mine.pack.map((p) => partCard(p, { attrs: `data-act="pick" data-uid="${p.uid}"` })).join('')}</div>${picks}`;
     }
-    if (phase === 'reveal') return waiting('Get ready!', 'Watch the TV.');
-    if (phase === 'battle') {
-      const label = !mine.alive ? 'Popped! 💥' : mine.cheered ? 'Cheer used' : 'CHEER!';
-      return `<div class="arp-wait">${picture(monsterOf(mine))}<h2>${escapeHtml(mine.name)}</h2>
-        <button type="button" class="arp-cheer" data-act="cheer" style="--c:${mine.color}" ${!mine.alive || mine.cheered ? 'disabled' : ''}>${label}</button>
-        <p class="muted">One cheer per fight: a short burst of speed and damage.</p></div>`;
+    if (phase === 'build') return buildView();
+    if (phase === 'reveal' || phase === 'battle') {
+      const where = state.map ? `${MAPS[state.map].icon} ${MAPS[state.map].name} · ${MODES[state.mode].icon} ${MODES[state.mode].name}` : '';
+      return `<div class="arp-wait">${picture(monsterOf(mine))}<h2>${escapeHtml(mine.name)}</h2><p class="muted">${where}. Watch the TV!</p></div>${bars(mine)}`;
     }
     if (phase === 'results' && mine.result) {
-      const bet = mine.bet ? (mine.won ? `Your bet paid ${mine.won} 🪙!` : 'Your bet lost.') : '';
-      return waiting(`Place ${mine.result.place}: +${mine.result.coins} 🪙`, `${mine.result.knockouts} knockout(s). ${bet}`);
+      const lines = mine.result.lines.map((l) => `<li>${l.icon} ${l.name} <b>+${l.points}</b></li>`).join('');
+      return `${waiting(`Place ${mine.result.place}: +${mine.result.total} points`, `${state.final ? 'Final round: doubled! ' : ''}Total: ${mine.points}`)}
+        ${lines ? `<ul class="arp-lines">${lines}</ul>` : ''}`;
     }
-    return waiting(mine.rank === 1 ? '🏆 You win!' : `You finished #${mine.rank}`, `${mine.coins} coins. Look at the TV.`);
+    return waiting(mine.rank === 1 ? '🏆 You win!' : `You finished #${mine.rank}`, `${mine.points} points. Look at the TV.`);
   }
 
   function render() {
     nameEl.textContent = mine.name;
     nameEl.style.color = mine.color;
-    coinsEl.textContent = `🪙 ${mine.coins}`;
+    pointsEl.textContent = `${mine.points} pts`;
     // Only rebuild when something this phone shows has changed, so typing and scrolling aren't interrupted.
-    const others = state.phase === 'bet' && !mine.ready
-      ? Object.values(state.players).map((p) => [p.parts, p.levels, p.name]) : null;
-    const key = JSON.stringify([state.phase, state.round, { ...mine, coins: mine.coins }, others, pick, stake]);
+    const key = JSON.stringify([state.phase, state.round, state.pickNo, state.options, state.map, { ...mine }, sel]);
     if (key === shownKey) return;
     shownKey = key;
     body.innerHTML = view();
@@ -118,39 +169,36 @@ export function mount({ container, me, sendInput }) {
   function onClick(e) {
     const button = e.target.closest('[data-act]');
     if (!button || button.disabled) return;
-    const { act, index, id, n } = button.dataset;
-    if (act === 'random') {
+    const d = button.dataset;
+    const at = (v) => (d.in === 'storage' ? Number(v) : d.in === 'tray' ? Number(v) : v);
+    if (d.act === 'random') {
       body.querySelector('input').value = MONSTER_NAMES[Math.floor(Math.random() * MONSTER_NAMES.length)];
-    } else if (act === 'buy' || act === 'lock') sendInput({ type: act, index });
-    else if (act === 'reroll' || act === 'ready') sendInput({ type: act });
-    else if (act === 'pick') { pick = id; render(); }
-    else if (act === 'stake') { stake = Number(n); render(); }
-    else if (act === 'bet') sendInput({ type: 'bet', on: pick, stake: Math.min(stake, mine.coins) });
-    else if (act === 'nobet') sendInput({ type: 'bet', on: null, stake: 0 });
-    else if (act === 'cheer') {
-      sendInput({ type: 'cheer' });
-      if (navigator.vibrate) navigator.vibrate(60);
-    }
+    } else if (d.act === 'vote') sendInput({ type: 'vote', kind: d.kind, id: d.id });
+    else if (d.act === 'pick') sendInput({ type: 'pick', uid: Number(d.uid) });
+    else if (d.act === 'bonus') sendInput({ type: 'bonus', uid: Number(d.uid) });
+    else if (d.act === 'sel') {
+      const place = { in: d.in, at: at(d.at) };
+      sel = sel && sel.in === place.in && sel.at === place.at ? null : place;
+      render();
+    } else if (d.act === 'drop' && sel) {
+      sendInput({ type: 'move', from: sel, to: { in: d.in, at: at(d.at) } });
+      sel = null;
+      render();
+    } else if (d.act === 'ready') { sel = null; sendInput({ type: 'ready' }); }
   }
   function onSubmit(e) {
     e.preventDefault();
     sendInput({ type: 'name', name: e.target.monster.value });
   }
-  // Space bar cheers, handy for testing on a laptop.
-  function onKey(e) {
-    if (e.key === ' ' && state?.phase === 'battle') { sendInput({ type: 'cheer' }); e.preventDefault(); }
-  }
   body.addEventListener('click', onClick);
   body.addEventListener('submit', onSubmit);
-  window.addEventListener('keydown', onKey);
 
   return {
     update(next, meNow) {
       if (!next) return;
       myId = meNow.id;
       if (state && (next.phase !== state.phase || next.round !== state.round)) {
-        pick = null;
-        stake = 1;
+        sel = null;
         window.scrollTo(0, 0);
       }
       state = next;
@@ -161,7 +209,6 @@ export function mount({ container, me, sendInput }) {
     },
     destroy() {
       clearInterval(timer);
-      window.removeEventListener('keydown', onKey);
     },
   };
 }

@@ -1,31 +1,36 @@
-// ARENA – TV side. The TV is the referee: it owns every monster, coin and bet,
+// Biologists Arena – TV side. The TV is the referee: it owns every monster, part and point,
 // and runs the fights. Phones only send taps.
-// Flow: setup → (shop → bet → reveal → battle → results) × 5 → over.
+// Flow: setup → (vote → draft → build → reveal → battle → results) × 5 → over.
+// Round 1 has no draft or build: everyone starts with a random head, body and legs.
 import { escapeHtml } from '../../supabase.js';
-import { TIMES, ROUNDS, FINAL_MULTIPLIER, MONSTER_NAMES, BET_LIMIT } from './data.js';
-import * as money from './economy.js';
+import { TIMES, ROUNDS, MONSTER_NAMES, MAPS, MODES, FINAL_MULTIPLIER, ACHIEVEMENTS } from './data.js';
+import * as P from './parts.js';
 import { createBattle } from './battle.js';
 import { createRenderer } from './render.js';
 import { monsterSprite } from './sprites.js';
 import { loadStyles, partsLine } from './ui.js';
 
+const shuffle = (list) => [...list].sort(() => Math.random() - 0.5);
+
 export function start({ container, players, setPhoneState, onExit }) {
   loadStyles();
-  const spare = [...MONSTER_NAMES].sort(() => Math.random() - 0.5);
+  const spare = shuffle(MONSTER_NAMES);
   const owners = new Map(players.map((p) => [p.id, {
     id: p.id, player: p.name, color: p.color, name: spare.pop(), online: true,
-    ...money.newOwner(), ready: false, bet: null, won: 0, result: null,
+    ...P.newOwner(), ready: false, vote: { map: null, mode: null }, result: null,
   }]));
   const list = () => [...owners.values()];
 
   let phase = 'setup', round = 1, endsAt = 0;
+  let options = null, map = null, mode = null;
+  let draftOrder = [], pickNo = 0, seatOrder = [];
   let battle = null, renderer = null, results = null, over = null;
   let frameId = 0, overDelay = null;
   const final = () => round === ROUNDS;
 
   container.innerHTML = `
     <div class="ar">
-      <div class="ar-hud"><div class="ar-title">👹 ARENA</div><div class="ar-round"></div><div class="ar-timer"></div></div>
+      <div class="ar-hud"><div class="ar-title">🧬 Biologists Arena</div><div class="ar-round"></div><div class="ar-timer"></div></div>
       <div class="ar-stage"></div>
     </div>`;
   const stage = container.querySelector('.ar-stage');
@@ -34,38 +39,32 @@ export function start({ container, players, setPhoneState, onExit }) {
 
   // ---------- what the phones see ----------
   function publish() {
-    const fighters = battle?.state.fighters;
     setPhoneState({
-      phase, round, rounds: ROUNDS, final: final(),
+      phase, round, rounds: ROUNDS, final: final(), pickNo,
       left: endsAt ? Math.max(0, Math.round((endsAt - Date.now()) / 1000)) : null,
-      payouts: money.payoutsFor(owners.size),
-      players: Object.fromEntries(list().map((o) => {
-        const fighter = fighters?.find((f) => f.id === o.id);
-        return [o.id, {
-          name: o.name, color: o.color, coins: o.coins, parts: o.parts, levels: o.levels,
-          shop: phase === 'shop' ? o.shop : [], gift: phase === 'shop' ? o.gift : null,
-          ready: o.ready, bet: o.bet, won: o.won, result: o.result, rank: o.rank ?? null,
-          alive: fighter ? fighter.alive : true, cheered: fighter ? fighter.cheered : false,
-        }];
-      })),
+      options, map, mode,
+      players: Object.fromEntries(list().map((o) => [o.id, {
+        name: o.name, color: o.color, parts: o.parts, levels: o.levels, storage: o.storage,
+        tray: o.tray, pack: phase === 'draft' ? o.pack : null, picked: o.picked, bonus: o.bonus,
+        ready: o.ready, vote: o.vote, points: o.points, result: o.result, rank: o.rank ?? null,
+      }])),
     });
   }
 
   // ---------- TV screens ----------
-  function card(o, extra = '') {
+  function card(o, extra = '', { hidden = false } = {}) {
     return `<div class="ar-card ${o.online ? '' : 'off'}" style="--c:${o.color}">
-      <canvas data-pic="${o.id}"></canvas>
+      ${hidden ? '<div class="ar-secret">❔</div>' : `<canvas data-pic="${o.id}"></canvas>`}
       <b>${escapeHtml(o.name)}</b>
-      <small>${escapeHtml(o.player)} · 🪙 ${o.coins}</small>
-      <small>${partsLine(o)}</small>
+      <small>${escapeHtml(o.player)} · ${o.points} pts</small>
+      ${hidden ? '' : `<small>${partsLine(o)}</small>`}
       ${extra}
     </div>`;
   }
 
   function paintPictures() {
     for (const canvas of stage.querySelectorAll('[data-pic]')) {
-      const o = owners.get(canvas.dataset.pic);
-      const sprite = monsterSprite({ ...o.parts, levels: o.levels });
+      const sprite = monsterSprite(P.monsterOf(owners.get(canvas.dataset.pic)));
       canvas.width = sprite.width;
       canvas.height = sprite.height;
       canvas.getContext('2d').drawImage(sprite, 0, 0);
@@ -78,39 +77,53 @@ export function start({ container, players, setPhoneState, onExit }) {
   }
 
   const readyTag = (o) => `<span class="ar-tag ${o.ready ? 'ok' : ''}">${o.ready ? 'Ready ✓' : 'Thinking…'}</span>`;
+  const where = () => (map ? `${MAPS[map].icon} ${MAPS[map].name} · ${MODES[mode].icon} ${MODES[mode].name}` : '');
+
+  function voteColumn(kind, table) {
+    return `<div class="ar-vote"><h3>${kind === 'map' ? 'Map' : 'Mode'}</h3>${options[kind].map((id) => {
+      const voters = list().filter((o) => o.vote[kind] === id);
+      return `<div class="ar-option"><span>${table[id].icon} ${table[id].name}</span>
+        <span>${voters.map((o) => `<i class="ar-dot" style="background:${o.color}"></i>`).join('')}</span></div>`;
+    }).join('')}</div>`;
+  }
 
   function render() {
     roundEl.textContent = phase === 'setup' ? 'Meet your monsters'
       : phase === 'over' ? 'Final scores'
-        : `Round ${round} of ${ROUNDS} · Lava Pit${final() ? ` · FINAL: ${FINAL_MULTIPLIER}× money` : ''}`;
-    const grid = (extra) => `<div class="ar-grid">${list().map((o) => card(o, extra(o))).join('')}</div>`;
+        : `Round ${round} of ${ROUNDS}${final() ? ` · DOUBLE POINTS` : ''}${map && phase !== 'vote' ? ` · ${where()}` : ''}`;
+    const grid = (extra, opts) => `<div class="ar-grid">${list().map((o) => card(o, extra(o), opts)).join('')}</div>`;
 
     if (phase === 'setup') {
-      screen('Name your monster', 'Type a name on your phone, then tap Ready.', grid(readyTag));
-    } else if (phase === 'shop') {
-      screen(final() ? 'The final store!' : 'The store is open', 'Buy parts on your phone. Buying a part you already have levels it up.', grid(readyTag));
-    } else if (phase === 'bet') {
-      screen('Place your bets', 'Who will be the last monster standing?', grid(readyTag));
+      screen('Name your monster', 'Everyone starts with a random head, body and legs. Type a name on your phone, then tap Ready.', grid(readyTag));
+    } else if (phase === 'vote') {
+      const only = options.map.length === 1 && options.mode.length === 1;
+      screen('Vote!', only ? 'Only one map and mode are built so far. Tap them on your phone.' : 'Pick a map and a game mode on your phone.',
+        `<div class="ar-votes">${voteColumn('map', MAPS)}${voteColumn('mode', MODES)}</div>${grid(readyTag, { hidden: true })}`);
+    } else if (phase === 'draft') {
+      const order = draftOrder.map((o) => `<span style="color:${o.color}">${escapeHtml(o.player)}</span>`).join(' → ');
+      screen(`Part draft: pick ${pickNo + 1} of 3`, `Keep one part, pass the rest. Packs go ${order} → back to the top.`,
+        grid((o) => `<span class="ar-tag ${o.picked ? 'ok' : ''}">${o.picked ? 'Picked ✓' : 'Choosing…'}</span>`, { hidden: true }));
+    } else if (phase === 'build') {
+      screen('Build your monster', 'Equip, merge and store parts on your phone. Monsters stay secret until the reveal!', grid(readyTag, { hidden: true }));
     } else if (phase === 'reveal') {
-      screen('The bets are in', 'Fight starting…', grid((o) => {
-        const pick = o.bet && owners.get(o.bet.on);
-        return `<span class="ar-tag">${pick ? `${o.bet.stake} 🪙 on <i style="color:${pick.color}">${escapeHtml(pick.name)}</i>` : 'No bet'}</span>`;
-      }));
+      screen(where(), MODES[mode].text, grid(() => ''));
     } else if (phase === 'results') {
       const rows = results.map((r) => {
         const o = owners.get(r.id);
-        return `<tr><td>${r.place}</td><td style="color:${o.color}">${escapeHtml(o.name)}</td><td>${r.knockouts}</td>
-          <td>+${r.coins}</td><td>${o.bet ? (o.won ? `+${o.won}` : 'lost') : '–'}</td><td><b>${o.coins}</b></td></tr>`;
+        const icons = o.result.lines.map((l) => `<span title="${l.name}">${l.icon}</span>`).join(' ');
+        return `<tr><td>${r.place}</td><td style="color:${o.color}">${escapeHtml(o.name)}</td><td class="ar-icons">${icons || '–'}</td>
+          <td>+${o.result.total}</td><td><b>${o.points}</b></td></tr>`;
       }).join('');
-      screen(`${escapeHtml(owners.get(results[0].id).name)} wins round ${round}!`, '',
-        `<table class="ar-table"><tr><th>Place</th><th>Monster</th><th>Knockouts</th><th>Battle</th><th>Bet</th><th>Total 🪙</th></tr>${rows}</table>
+      screen(`${escapeHtml(owners.get(results[0].id).name)} wins round ${round}!`, final() ? `Final round: points ×${FINAL_MULTIPLIER}!` : '',
+        `<table class="ar-table"><tr><th>Place</th><th>Monster</th><th>Earned</th><th>Round</th><th>Total</th></tr>${rows}</table>
+         <p class="ar-legend">${Object.values(ACHIEVEMENTS).map((a) => `${a.icon} ${a.name}`).join(' · ')}</p>
          <button class="big-btn" data-act="next">${final() ? 'Final scores' : 'Next round'}</button>`);
     } else if (phase === 'over') {
       const champs = over.filter((o) => o.rank === 1);
       const rows = over.map((o) => `<tr><td>${o.rank}</td><td style="color:${o.color}">${escapeHtml(o.player)}</td>
-        <td>${escapeHtml(o.name)}</td><td>${o.knockouts}</td><td><b>${o.coins}</b></td></tr>`).join('');
-      screen(`🏆 ${champs.map((o) => escapeHtml(o.player)).join(' & ')} ${champs.length > 1 ? 'share the win!' : 'wins ARENA!'}`, '',
-        `<table class="ar-table"><tr><th>#</th><th>Player</th><th>Monster</th><th>Knockouts</th><th>Coins</th></tr>${rows}</table>
+        <td>${escapeHtml(o.name)}</td><td>${o.knockouts}</td><td><b>${o.points}</b></td></tr>`).join('');
+      screen(`🏆 ${champs.map((o) => escapeHtml(o.player)).join(' & ')} ${champs.length > 1 ? 'share the win!' : 'wins Biologists Arena!'}`, '',
+        `<table class="ar-table"><tr><th>#</th><th>Player</th><th>Monster</th><th>Knockouts</th><th>Points</th></tr>${rows}</table>
          <div class="ar-buttons"><button class="big-btn" data-act="again">Play again</button>
          <button class="big-btn ghost" data-act="menu">Game menu</button></div>`);
     }
@@ -122,46 +135,77 @@ export function start({ container, players, setPhoneState, onExit }) {
     phase = next;
     for (const o of owners.values()) o.ready = false;
     endsAt = TIMES[next] ? Date.now() + TIMES[next] * 1000 : 0;
-    if (next === 'shop') openShop();
-    if (next === 'bet') for (const o of owners.values()) { o.bet = null; o.won = 0; o.result = null; }
+    if (next === 'vote') openVote();
+    if (next === 'draft') openDraft();
+    if (next === 'build') openBuild();
     if (next === 'battle') startBattle();
     else render();
     tick();
   }
 
-  function openShop() {
-    // From round 2, whoever has the fewest coins is offered one free part.
-    const fewest = Math.min(...list().map((o) => o.coins));
-    const poor = list().filter((o) => o.coins === fewest);
-    const lucky = round > 1 && poor.length < owners.size ? poor[Math.floor(Math.random() * poor.length)] : null;
-    for (const o of owners.values()) {
-      money.restock(o);
-      o.gift = null;
-      if (o !== lucky) continue;
-      do o.gift = money.randomPart(); while (money.isMaxed(o, o.gift));
-    }
+  function openVote() {
+    const built = (table) => shuffle(Object.keys(table).filter((id) => table[id].built)).slice(0, 2);
+    options = { map: built(MAPS), mode: built(MODES) };
+    map = mode = null;
+    for (const o of owners.values()) o.vote = { map: null, mode: null };
+  }
+
+  function closeVote() {
+    const winner = (kind) => {
+      const counts = options[kind].map((id) => [id, list().filter((o) => o.vote[kind] === id).length]);
+      const best = Math.max(...counts.map((c) => c[1]));
+      return shuffle(counts.filter((c) => c[1] === best))[0][0];
+    };
+    map = winner('map');
+    mode = winner('mode');
+  }
+
+  function openDraft() {
+    draftOrder = P.scoreboard(list(), seatOrder);
+    pickNo = 0;
+    for (const o of owners.values()) { o.pack = P.newPack(); o.picked = false; o.tray = []; }
+    endsAt = Date.now() + TIMES.pick * 1000;
+  }
+
+  // Everyone has picked (or time ran out): pass the packs, or move on when they're empty.
+  function nextPick() {
+    for (const o of owners.values()) if (!o.picked && o.pack?.length) P.pick(o, o.pack[Math.floor(Math.random() * o.pack.length)].uid);
+    P.passPacks(draftOrder);
+    pickNo++;
+    if (list().every((o) => !o.pack)) return enter('build');
+    endsAt = Date.now() + TIMES.pick * 1000;
+    render();
+  }
+
+  function openBuild() {
+    for (const o of P.catchUpPlayers(list())) o.bonus = [0, 1, 2].map(() => P.randomPart(Math.random, 2));
+  }
+
+  function closeBuild() {
+    for (const o of owners.values()) { o.tray = []; o.bonus = null; }
   }
 
   function startBattle() {
-    const monsters = list().map((o) => ({ id: o.id, name: o.name, color: o.color, ...o.parts, levels: { ...o.levels } }));
-    battle = createBattle(monsters);
+    const monsters = list().map((o) => ({ id: o.id, name: o.name, color: o.color, ...P.monsterOf(o) }));
+    const top = Math.max(...list().map((o) => o.points));
+    const leaders = top > 0 ? list().filter((o) => o.points === top).map((o) => o.id) : [];
+    battle = createBattle(monsters, { leaders });
     stage.innerHTML = '<div class="ar-fight"><canvas></canvas></div>';
     renderer = createRenderer(stage.querySelector('canvas'));
-    renderer.say(final() ? 'THE FINAL FIGHT! Triple money!' : 'FIGHT!', 1.8);
+    renderer.say(final() ? 'THE FINAL FIGHT! Double points!' : 'FIGHT!', 1.8);
     render();
     let last = performance.now();
     const loop = (now) => {
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
-      let events = [];
-      if (!battle.state.over) {
+      const events = [];
+      for (let i = 0; i < battle.state.speed && !battle.state.over; i++) {
         battle.step(dt);
-        events = battle.takeEvents();
-        if (events.some((e) => e.type === 'ko')) publish();
+        events.push(...battle.takeEvents());
         // Let the winner celebrate before showing the table.
         if (battle.state.over) overDelay = setTimeout(finishBattle, 3500);
       }
-      renderer.draw(battle.state, events, dt);
+      renderer.draw(battle.state, events, dt * battle.state.speed);
       frameId = requestAnimationFrame(loop);
     };
     frameId = requestAnimationFrame(loop);
@@ -169,42 +213,40 @@ export function start({ container, players, setPhoneState, onExit }) {
 
   function finishBattle() {
     cancelAnimationFrame(frameId);
-    const times = final() ? FINAL_MULTIPLIER : 1;
-    results = battle.results().map((r) => ({ ...r, coins: r.coins * times }));
+    results = battle.results();
     for (const r of results) {
       const o = owners.get(r.id);
-      o.coins += r.coins;
+      o.result = { place: r.place, ...P.scoreResult(r, final()) };
+      o.points += o.result.total;
       o.knockouts += r.knockouts;
-      o.result = { place: r.place, knockouts: r.knockouts, coins: r.coins };
     }
-    for (const o of owners.values()) {
-      o.won = money.betWinnings(o.bet, results, owners.size);
-      o.coins += o.won;
-    }
+    seatOrder = P.scoreboard(list(), seatOrder).map((o) => o.id);
     battle = null;
     enter('results');
   }
 
   function advance() {
-    if (phase === 'setup') enter('shop');
-    else if (phase === 'shop') enter('bet');
-    else if (phase === 'bet') enter('reveal');
+    if (phase === 'setup') enter('vote');
+    else if (phase === 'vote') { closeVote(); enter(round === 1 ? 'reveal' : 'draft'); }
+    else if (phase === 'draft') nextPick();
+    else if (phase === 'build') { closeBuild(); enter('reveal'); }
     else if (phase === 'reveal') enter('battle');
     else if (phase === 'results') {
       if (final()) {
-        over = money.standings(list());
+        over = P.standings(list());
         enter('over');
       } else {
         round++;
-        enter('shop');
+        enter('vote');
       }
     }
   }
 
-  // Move on early once everyone who is still connected is ready.
+  // Move on early once everyone who is still connected is done.
   function checkReady() {
     const here = list().filter((o) => o.online);
-    if (['setup', 'shop', 'bet'].includes(phase) && here.length && here.every((o) => o.ready)) advance();
+    const done = phase === 'draft' ? (o) => o.picked || !o.pack : (o) => o.ready;
+    if (['setup', 'vote', 'draft', 'build'].includes(phase) && here.length && here.every(done)) advance();
     else render();
   }
 
@@ -240,22 +282,20 @@ export function start({ container, players, setPhoneState, onExit }) {
         if (name) o.name = name;
         o.ready = true;
         checkReady();
-      } else if (phase === 'shop') {
+      } else if (phase === 'vote') {
+        if (msg.type !== 'vote' || !['map', 'mode'].includes(msg.kind) || !options[msg.kind].includes(msg.id)) return;
+        o.vote[msg.kind] = msg.id;
+        o.ready = Boolean(o.vote.map && o.vote.mode);
+        checkReady();
+      } else if (phase === 'draft') {
+        if (msg.type === 'pick' && P.pick(o, msg.uid)) checkReady();
+      } else if (phase === 'build') {
         if (o.ready) return;
-        if (msg.type === 'buy') money.buy(o, msg.index === 'gift' ? 'gift' : Number(msg.index));
-        else if (msg.type === 'lock') money.toggleLock(o, Number(msg.index));
-        else if (msg.type === 'reroll') money.reroll(o);
+        if (msg.type === 'bonus') P.takeBonus(o, msg.uid);
+        else if (msg.type === 'move') P.move(o, msg.from ?? {}, msg.to ?? {});
         else if (msg.type === 'ready') { o.ready = true; return checkReady(); }
         else return;
         render();
-      } else if (phase === 'bet') {
-        if (msg.type !== 'bet' || o.ready) return;
-        const on = owners.has(msg.on) ? msg.on : null;
-        o.bet = money.placeBet(o, on, Math.min(BET_LIMIT, msg.stake));
-        o.ready = true;
-        checkReady();
-      } else if (phase === 'battle') {
-        if (msg.type === 'cheer' && battle?.cheer(id)) publish();
       }
     },
     setOnline(onlineIds) {

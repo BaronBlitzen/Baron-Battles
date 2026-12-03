@@ -1,4 +1,4 @@
-/* ARENA – only used by js/games/arena/ (classes start with ar- or arp-) */
+/* Biologists Arena – only used by js/games/arena/ (classes start with ar- or arp-) */
 
 /* ---------------- TV ---------------- */
 .ar { height: 100%; display: flex; flex-direction: column; padding: 1.5vh 2vw; gap: 1vh; }
@@ -36,24 +36,39 @@
 .arp-form { display: grid; gap: 10px; width: 100%; }
 .arp-form input { font: inherit; font-size: 1.3rem; font-weight: 700; text-align: center; padding: 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg2); color: var(--text); -webkit-user-select: text; user-select: text; }
 .arp-mine { display: flex; align-items: center; gap: 14px; }
-.arp-mine ul, .arp-list { list-style: none; margin: 0; padding: 0; }
-.arp-list { display: grid; gap: 8px; }
-.arp-offer { display: flex; align-items: center; gap: 8px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; }
-.arp-offer div { flex: 1; display: grid; gap: 2px; }
-.arp-offer small { color: var(--muted); }
-.arp-offer small.what { color: var(--accent); }
-.arp-offer.gift { border-color: var(--green); }
-.arp-offer.locked { border-color: var(--accent); }
-.arp-offer.sold { justify-content: center; color: var(--muted); border-style: dashed; background: transparent; }
-.arp-buy, .arp-lock, .arp-stakes button, .arp-pick { border: 2px solid var(--line); background: var(--bg2); border-radius: 12px; padding: 10px 12px; font-weight: 800; cursor: pointer; }
-.arp-buy { min-width: 72px; }
+.arp-mine > div { flex: 1; min-width: 0; }
+.arp h3 { margin: 6px 0 0; font-size: 1.05rem; }
+.arp-hint { margin: 0; color: var(--accent); font-weight: 700; }
+.arp-mini { display: grid; gap: 2px; font-size: .9rem; }
+.arp-parts { display: grid; gap: 8px; }
+.arp-part { width: 100%; text-align: left; display: grid; gap: 3px; background: var(--card); color: var(--text); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; font: inherit; cursor: pointer; }
+.arp-part small { color: var(--muted); }
+.arp-part i { font-style: normal; color: var(--text); }
+.arp-part-top { display: flex; justify-content: space-between; gap: 8px; }
+.arp-stars { color: #ffd43b; letter-spacing: 1px; }
+.arp-part.mythic { border-color: #b197fc; box-shadow: 0 0 0 2px #7048e8 inset; }
+.arp-part.empty { border-style: dashed; background: transparent; justify-items: center; }
+.arp-part.fixed { cursor: default; }
+.arp-part.on { border-color: var(--accent); background: #3a2d63; }
+.arp-part.target { border-color: var(--green); box-shadow: 0 0 12px #51cf6688; }
+.arp-do { color: var(--green) !important; font-weight: 800; }
+.arp-labels { color: #a5d8ff !important; margin: 0; font-size: .85rem; }
+.arp-bars { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; font-size: .78rem; align-items: center; }
+.arp-bar { display: flex; gap: 2px; }
+.arp-bar i { flex: 1; height: 8px; border-radius: 2px; background: var(--accent); }
+.arp-bar i.off { background: var(--bg2); }
+.arp-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.arp-choices button { border: 2px solid var(--line); background: var(--bg2); color: var(--text); border-radius: 14px; padding: 16px 10px; font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
+.arp-choices button.on { border-color: var(--accent); background: var(--accent); color: #1b1300; }
+.arp-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 1.1rem; }
 .arp button:disabled { opacity: .4; cursor: default; }
-.arp-pick { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border-color: var(--line); }
-.arp-pick span { display: grid; }
-.arp-pick b { color: var(--c); }
-.arp-pick small { color: var(--muted); font-weight: 600; }
-.arp-pick.on { border-color: var(--accent); background: #3a2d63; }
-.arp-stakes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.arp-stakes button.on { background: var(--accent); color: #1b1300; }
-.arp-cheer { width: min(76vw, 300px); aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff3; background: var(--c); color: #14111f; font-size: 2.2rem; font-weight: 900; cursor: pointer; touch-action: manipulation; }
-.arp-cheer:active:not(:disabled) { transform: scale(.96); }
+
+/* TV extras */
+.ar-secret { font-size: min(10vh, 4rem); line-height: 1.4; }
+.ar-votes { display: flex; gap: 24px; justify-content: center; }
+.ar-vote { background: var(--card); border-radius: 16px; padding: 12px 20px; min-width: 280px; display: grid; gap: 8px; }
+.ar-vote h3 { margin: 0; color: var(--muted); }
+.ar-option { display: flex; justify-content: space-between; gap: 12px; font-size: 1.4rem; font-weight: 800; }
+.ar-dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; margin-left: 4px; }
+.ar-icons { font-size: 1.3em; }
+.ar-legend { font-size: 1rem !important; }

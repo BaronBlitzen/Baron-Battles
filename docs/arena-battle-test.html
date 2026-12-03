@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arena Battle Test</title>
+<title>Biologists Arena Battle Test</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: 16px; background: #14111f; color: #f4f1ff; font-family: system-ui, sans-serif; }
@@ -27,8 +27,8 @@
 </head>
 <body>
 <main>
-  <h1>ARENA: battle test (Lava Pit)</h1>
-  <p>Pick parts or press "Random monsters", then "Fight!". Each monster's Cheer button works once per fight.</p>
+  <h1>Biologists Arena: battle test (Lava · Brawl)</h1>
+  <p>Pick parts and levels or press "Random monsters", then "Fight!".</p>
   <canvas id="tv"></canvas>
   <div class="bar">
     <button class="go" id="fight">Fight!</button>
@@ -40,7 +40,7 @@
   <div id="cards"></div>
 </main>
 <script type="module">
-  import { ANIMALS, ANIMAL_IDS, SLOTS, HEADS, BODIES, LEGS } from '../js/games/arena/data.js';
+  import { ANIMALS, ANIMAL_IDS, SLOTS, PARTS, ACHIEVEMENTS, MAX_LEVEL } from '../js/games/arena/data.js';
   import { monsterSprite, SPRITE_W, SPRITE_H } from '../js/games/arena/sprites.js';
   import { createBattle } from '../js/games/arena/battle.js';
   import { createRenderer } from '../js/games/arena/render.js';
@@ -48,18 +48,16 @@
   const $ = (id) => document.getElementById(id);
   const COLORS = ['#ff6b6b', '#4dabf7', '#69db7c', '#ffd43b', '#da77f2', '#ff922b', '#66d9e8', '#faa2c1'];
   const NAMES = ['Sir Chompsalot', 'Nugget', 'Big Linda', 'Kevin', 'Princess Doom', 'Meatball', 'Gary', 'Lil Stompy'];
-  const PART_TEXT = { head: HEADS, body: BODIES, legs: LEGS };
-
   const renderer = createRenderer($('tv'));
-  let monsters = [], battle = null, shown = false;
-  const pick = () => ANIMAL_IDS[Math.floor(Math.random() * ANIMAL_IDS.length)];
+  let monsters = [], battle = null, shown = false, running = false;
 
-  for (let n = 4; n <= 8; n++) $('count').add(new Option(n, n));
+  const pick = () => ANIMAL_IDS[Math.floor(Math.random() * ANIMAL_IDS.length)];
+  for (let n = 2; n <= 8; n++) $('count').add(new Option(n, n));
   $('count').value = 6;
 
   function randomMonsters() {
     monsters = NAMES.slice(0, Number($('count').value)).map((name, i) =>
-      ({ id: 'm' + i, name, color: COLORS[i], head: pick(), body: pick(), legs: pick() }));
+      ({ id: 'm' + i, name, color: COLORS[i], head: pick(), body: pick(), legs: pick(), levels: { head: 1, body: 1, legs: 1 } }));
     newBattle();
     drawCards();
   }
@@ -68,11 +66,10 @@
   function newBattle() {
     battle = createBattle(monsters);
     shown = false;
+    running = false;
     renderer.reset();
     $('results').innerHTML = '';
     $('fight').textContent = 'Fight!';
-    running = false;
-    updateCheers();
   }
 
   function drawCards() {
@@ -81,7 +78,7 @@
       const card = document.createElement('div');
       card.className = 'card';
       card.style.borderColor = m.color;
-      card.innerHTML = `<header><b style="color:${m.color}">${m.name}</b><button data-cheer="${m.id}">Cheer</button></header>`;
+      card.innerHTML = `<header><b style="color:${m.color}">${m.name}</b></header>`;
       const pic = document.createElement('canvas');
       pic.width = SPRITE_W;
       pic.height = SPRITE_H;
@@ -98,42 +95,38 @@
         const select = document.createElement('select');
         for (const id of ANIMAL_IDS) select.add(new Option(ANIMALS[id].name, id));
         select.value = m[slot];
-        select.title = PART_TEXT[slot][m[slot]].text;
-        select.onchange = () => {
+        const level = document.createElement('select');
+        for (let l = 1; l <= MAX_LEVEL; l++) level.add(new Option('★'.repeat(l), l));
+        level.value = m.levels[slot];
+        level.style.width = '60px';
+        const update = () => {
           m[slot] = select.value;
-          select.title = PART_TEXT[slot][m[slot]].text;
+          m.levels[slot] = Number(level.value);
+          select.title = PARTS[slot][m[slot]].text;
           paint();
           newBattle();
         };
-        label.append(select);
+        select.title = PARTS[slot][m[slot]].text;
+        select.onchange = update;
+        level.onchange = update;
+        label.append(select, level);
         card.append(label);
       }
-      card.querySelector('[data-cheer]').onclick = () => { if (running) { battle.cheer(m.id); updateCheers(); } };
       $('cards').append(card);
-    }
-    updateCheers();
-  }
-
-  function updateCheers() {
-    for (const button of document.querySelectorAll('[data-cheer]')) {
-      const f = battle.state.fighters.find((o) => o.id === button.dataset.cheer);
-      button.disabled = !running || !f || !f.alive || f.cheered;
     }
   }
 
   function showResults() {
-    $('results').innerHTML = '<tr><th>Place</th><th>Monster</th><th>Knockouts</th><th>Coins</th></tr>' +
-      battle.results().map((r) =>
-        `<tr><td>${r.place}</td><td style="color:${r.color}">${r.name}</td><td>${r.knockouts}</td><td>${r.coins}</td></tr>`).join('');
+    $('results').innerHTML = '<tr><th>Place</th><th>Monster</th><th>Knockouts</th><th>Achievements</th></tr>' +
+      battle.results().map((r) => `<tr><td>${r.place}</td><td style="color:${r.color}">${r.name}</td><td>${r.knockouts}</td>
+        <td>${Object.entries(r.achievements).map(([id, n]) => `${ACHIEVEMENTS[id].icon}${n > 1 ? `×${n}` : ''}`).join(' ') || '–'}</td></tr>`).join('');
   }
 
-  let running = false;
   $('fight').onclick = () => {
     if (battle.state.time > 0) newBattle();
     running = true;
     $('fight').textContent = 'Restart';
     renderer.say('FIGHT!', 1.5);
-    updateCheers();
   };
   $('random').onclick = randomMonsters;
   $('count').onchange = randomMonsters;
@@ -142,14 +135,13 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    const speed = Number($('speed').value);
+    const speed = Number($('speed').value) * battle.state.speed;
     const events = [];
-    if (running && !battle.state.over) {
-      for (let i = 0; i < speed; i++) battle.step(dt);
+    for (let i = 0; i < speed && running && !battle.state.over; i++) {
+      battle.step(dt);
       events.push(...battle.takeEvents());
-      if (events.some((e) => e.type === 'ko')) updateCheers();
-      if (battle.state.over && !shown) { shown = true; showResults(); updateCheers(); }
     }
+    if (battle.state.over && !shown) { shown = true; showResults(); }
     renderer.draw(battle.state, events, dt * (running ? speed : 1));
     requestAnimationFrame(frame);
   }

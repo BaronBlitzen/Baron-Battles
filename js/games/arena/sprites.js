@@ -217,10 +217,10 @@ function build(head, body, legs, frame, [hl, bl, ll]) {
   const bodyX = LAYOUT.center - Math.round(8 * kb);
   const bodyY = legsY + 1 - Math.round(BODIES[body].length * kb);
   const headX = bodyX + Math.round(11 * kb) - Math.round((12 * kh - 12) / 2);
-  const headY = bodyY + Math.round(3 * kb) - Math.round(HEADS[head].length * kh);
+  const headY = head ? bodyY + Math.round(3 * kb) - Math.round(HEADS[head].length * kh) : 0;
   paint(grid, legRows, legsX, legsY, kl);
   paint(grid, BODIES[body], bodyX, bodyY, kb);
-  paint(grid, HEADS[head], headX, headY, kh);
+  if (head) paint(grid, HEADS[head], headX, headY, kh); // no head = a headless chicken running around
 
   const canvas = document.createElement('canvas');
   canvas.width = LAYOUT.width;

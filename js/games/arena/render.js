@@ -46,14 +46,20 @@ export function createRenderer(canvas) {
       else if (e.type === 'dodge') float(f, 'MISS', '#a5d8ff', 18);
       else if (e.type === 'hold') float(f, 'GOTCHA!', '#b2f2bb');
       else if (e.type === 'kick') float(f, 'KICK!', '#ffd43b', 18);
-      else if (e.type === 'cheer') { float(f, 'CHEER!', f.color, 30); say(`The crowd goes wild for ${f.name}!`); }
+      else if (e.type === 'miss') float(f, 'CAN\'T SEE!', '#ffa8a8', 18);
+      else if (e.type === 'poke') float(f, 'EYE POKE!', '#ffa8a8', 18);
+      else if (e.type === 'ram') float(f, 'RAM!', '#ffd43b', 26);
+      else if (e.type === 'slam') float(f, 'SLAM!', '#ff922b', 22);
+      else if (e.type === 'frenzy' && Math.random() < 0.3) float(f, 'FRENZY!', '#ff6b6b', 18);
+      else if (e.type === 'shell') { float(f, 'HIDES!', '#b2f2bb', 24); say(`${f.name} hides in its shell!`); }
+      else if (e.type === 'headless') { float(f, 'HEADLESS!', '#fff3bf', 26); say(`${f.name} is running around like a headless chicken!`); }
+      else if (e.type === 'fastForward') say(`${'⏩'.repeat(e.speed - 1)} FAST FORWARD ×${e.speed}`, 3);
       else if (e.type === 'lava' && other) say(`${other.name} yeets ${f.name} into the lava!`);
-      else if (e.type === 'suddenDeath') say('SUDDEN DEATH! The floor is leaving!', 4);
       else if (e.type === 'ko') {
         pop(f);
         if (other) say(e.inLava ? `${f.name} is now soup, thanks to ${other.name}.` : `${other.name} pops ${f.name}!`);
         else say(`${f.name} took a lava bath.`);
-      } else if (e.type === 'win') say(`${f.name} WINS THE LAVA PIT!`, 999)
+      } else if (e.type === 'win') say(`${f.name} WINS!`, 999);
     }
   }
 
@@ -96,20 +102,22 @@ export function createRenderer(canvas) {
     ctx.ellipse(x, y, 34, 13, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    if (f.cheerFor > 0) {
-      ctx.globalAlpha = 0.35 + 0.2 * Math.sin(clock * 20);
-      ctx.fillStyle = '#ffe066';
+    // Hiding in its shell: a green bubble.
+    if (f.shellFor > 0) {
+      ctx.globalAlpha = 0.3 + 0.15 * Math.sin(clock * 10);
+      ctx.fillStyle = '#69db7c';
       ctx.beginPath();
       ctx.ellipse(x, y - 34, 52, 52, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
 
+    const look = f.headlessFor > 0 ? { ...f, head: null } : f;
     ctx.save();
     ctx.translate(x + f.facing * f.lunge * 90, y - bob);
     ctx.scale(f.facing, 1);
     if (f.flash > 0) ctx.filter = 'brightness(2.2)';
-    ctx.drawImage(monsterSprite(f, frame), 0, 0, SPRITE_W, h / S, -LAYOUT_CENTER * S, -SPRITE_H * S + 10 + sink, w, h);
+    ctx.drawImage(monsterSprite(look, frame), 0, 0, SPRITE_W, h / S, -LAYOUT_CENTER * S, -SPRITE_H * S + 10 + sink, w, h);
     ctx.restore();
   }
 

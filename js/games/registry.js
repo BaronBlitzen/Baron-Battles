@@ -72,19 +72,20 @@ export const games = [
   },
   {
     id: 'arena',
-    name: 'ARENA',
-    icon: '👹',
+    name: 'Biologists Arena',
+    icon: '🧬',
     minPlayers: 2, // designed for 4–8; 2 allowed while testing
     maxPlayers: 8,
-    description: 'Build a silly monster, bet on the brawl, get rich.',
+    description: 'Build a mix-and-match monster and watch it fight for points.',
     host: () => import('./arena/host.js'),
     controller: () => import('./arena/controller.js'),
     rules: [
-      'Everyone gets one <b>monster</b> with a head (attack), body (survival) and legs (movement). Name it!',
-      '<b>Store:</b> buy new parts. Buying a part you already have <b>levels it up</b> (up to 3). Lock an offer to keep it for next round.',
-      '<b>Bets:</b> stake up to 3 coins on a monster. 4–5 players: 1st pays ×3. 6–7: 1st ×3, 2nd ×2. 8: 1st ×3, 2nd ×2, 3rd money back.',
-      '<b>Fight:</b> monsters battle on their own. You get <b>one cheer</b> per fight for a burst of speed and damage.',
-      '<b>Money:</b> 3 for showing up, 2 per knockout, and 6 / 4 / 2 for 1st, 2nd, 3rd. Round 5 pays triple. Most coins wins; coins you spend are gone!',
+      'Everyone keeps one <b>monster</b> made of a head, a body and legs from different animals. Name it!',
+      '<b>Vote:</b> each round, pick a map and a game mode.',
+      '<b>Draft:</b> from round 2, take one part from your pack and pass the rest. 1st passes to 2nd… and last passes to 1st. You end with 4 new parts.',
+      '<b>Build:</b> tap a part, then tap where it goes. Same animal and slot <b>levels it up</b> (up to 3). Keep spares in your 2 storage slots.',
+      '<b>Fight:</b> monsters battle on their own. Points: 1st 5, 2nd 3, 3rd 1, plus achievements like 💥 Knockout. Round 5 counts double!',
+      'Last place gets a secret <b>Lab Bonus</b> part each round.',
     ],
   },
 ];
