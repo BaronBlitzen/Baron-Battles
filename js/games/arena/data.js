@@ -16,7 +16,9 @@ export const ANIMALS = {
   dragon:  { name: 'Dragon',  icon: '🐉', mythic: true },
   phoenix: { name: 'Phoenix', icon: '🔥', mythic: true },
 };
-export const ANIMAL_IDS = Object.keys(ANIMALS);
+// Mythic animals are switched off for now (user's call, Dec 2026). Set true to bring Dragon and Phoenix back.
+export const MYTHICS_ON = false;
+export const ANIMAL_IDS = Object.keys(ANIMALS).filter((id) => MYTHICS_ON || !ANIMALS[id].mythic);
 export const SLOTS = ['head', 'body', 'legs'];
 
 // Each part changes stats by points: +1 a little better, +3 a lot better, minus = worse.
@@ -65,13 +67,14 @@ export const PARTS = {
       text: 'Poison Bite: poison that stacks every time it bites again.',
     },
     penguin: {
-      name: 'Pointy Beak', stats: { damage: 1 }, reach: 'medium',
-      text: 'A long beak that hits from a bit farther away.',
+      name: 'Pointy Beak', stats: {}, reach: 'medium',
+      pierce: true,
+      text: 'A long beak that hits from a bit farther away. Piercing: ignores armor and cracks a hiding Shell.',
     },
     walrus: {
       name: 'Tusks', stats: { damage: 4, attackSpeed: -3 }, reach: 'short',
-      haulOut: true,
-      text: 'The biggest hits in the game, but very slow. Haul Out: climbs out of water and holes instantly.',
+      haulOut: true, pierce: true,
+      text: 'The biggest hits in the game, but very slow. Piercing: ignores armor and cracks a hiding Shell. Haul Out: climbs out of water and holes instantly.',
     },
     dragon: {
       name: 'Dragon Maw', stats: { damage: 2, knockback: 1 }, reach: 'short',
@@ -96,9 +99,9 @@ export const PARTS = {
       text: 'Very tough. Hides in its shell once when nearly beaten.',
     },
     chicken: {
-      name: 'Feathers', stats: { health: -2, armor: -1, weight: -2, speed: 1, attackSpeed: 1, dodge: 1 },
+      name: 'Feathers', stats: { health: -2, weight: -2, speed: 1, attackSpeed: 1, dodge: 1 },
       noFallDamage: true, featheredFlight: { speed: 1.2, dodge: 0.08 },
-      text: 'Very fragile, but quick and hard to hit. No fall damage. With Flying: flies faster and dodges more.',
+      text: 'Low health, but quick and hard to hit. No fall damage. With Flying: flies faster and dodges more.',
     },
     frog: {
       name: 'Rubbery Body', stats: { health: 1, weight: -1, dodge: 1 },

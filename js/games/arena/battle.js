@@ -91,10 +91,11 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
   const broken = () => boss.bodies.filter((b) => b.hp <= 0).length;
 
   // ---------- damage ----------
-  function hurt(victim, amount, attacker, { quiet = false } = {}) {
+  function hurt(victim, amount, attacker, { quiet = false, pierce = false } = {}) {
     if (victim.isBoss) return;
     if (!victim.alive || victim.headlessFor > 0) return; // a headless chicken can't be hurt any more
-    if (victim.shellFor > 0) amount *= victim.stats.parts.body.hideInShell.damage;
+    // Piercing heads (Tusks, Pointy Beak) crack the shell: full damage to a hiding turtle.
+    if (victim.shellFor > 0 && !pierce) amount *= victim.stats.parts.body.hideInShell.damage;
     const real = Math.min(amount, Math.max(0, victim.hp));
     victim.hp -= amount;
     if (attacker && attacker !== victim) {
@@ -149,14 +150,14 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
   }
 
   // A player hits the boss: the body nearest the attacker takes it, with that body's armor.
-  function hitBoss(attacker, dmg) {
+  function hitBoss(attacker, dmg, pierce = false) {
     if (boss.defeated) return;
     const a = Math.atan2(attacker.y - boss.y, attacker.x - boss.x);
     const open = boss.bodies.map((b, i) => i).filter((i) => boss.bodies[i].hp > 0);
     if (!open.length) return;
     const i = open.sort((p, q) => angleDiff(a, HEAD_ANGLES[p]) - angleDiff(a, HEAD_ANGLES[q]))[0];
     const body = boss.bodies[i];
-    const amount = Math.max(1, dmg * (0.8 + random() * 0.4) * (1 - body.armor));
+    const amount = Math.max(1, dmg * (0.8 + random() * 0.4) * (1 - (pierce ? 0 : body.armor)));
     const real = Math.min(amount, body.hp);
     body.hp -= amount;
     attacker.damageDealt += real;
@@ -190,7 +191,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     }
     if (!enemies(attacker, victim)) return false; // teammates bump but never hurt each other
     if (victim.isBoss) {
-      if (dmg > 0) hitBoss(attacker, dmg * dropBonus(attacker));
+      if (dmg > 0) hitBoss(attacker, dmg * dropBonus(attacker), Boolean(head?.pierce));
       return true;
     }
     const zig = victim.stats.parts.legs.zigzag;
@@ -202,7 +203,10 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     if (dmg > 0) {
       const body = victim.stats.parts.body;
       const raw = dmg * (0.8 + random() * 0.4) * (attacker.isBoss ? 1 : dropBonus(attacker));
-      hurt(victim, Math.max(1, raw * (1 - victim.stats.armor) - (body.wool ?? 0)), attacker);
+      // Piercing heads ignore armor (a minus armor still counts).
+      const pierce = Boolean(head?.pierce);
+      const armor = pierce ? Math.min(0, victim.stats.armor) : victim.stats.armor;
+      hurt(victim, Math.max(1, raw * (1 - armor) - (body.wool ?? 0)), attacker, { pierce });
     }
     if (knock > 0) push(victim, attacker, knock);
     if (head) onHit(attacker, victim, head);

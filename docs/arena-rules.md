@@ -48,7 +48,7 @@ rebuild their monster from new random parts, then watch it fight on its own. **M
 - **Storage:** 2 slots that hold any part (with its level) for later rounds. Stored parts can also be merged.
 - **What's thrown away:** any new part not placed, stored or merged when time runs out goes back to the lab.
   A part you swap off your monster goes to storage if there's room, otherwise it's thrown away.
-- **Mythic parts:** Dragon and Phoenix parts are **Mythic**. Each appears **1/3 as often** as a common part
+- **Mythic parts (switched off for now, Dec 2026: `MYTHICS_ON` in `data.js`):** Dragon and Phoenix parts are **Mythic**. Each appears **1/3 as often** as a common part
   (about 7% of parts), and Mythic part cards have a **purple outline**.
 - **Catch-up:** from round 2, the lowest players (**1–5 players: the lowest 1; 6–8 players: the lowest 2**;
   everyone tied for that spot counts) get **1 extra part**, and it is **twice as likely to be Mythic**
@@ -215,7 +215,7 @@ Starting values, to be tuned after watching real battles. Some parts are meant t
   *Running Around Like a Headless Chicken:* when the monster reaches 0 health it **runs around wildly for
   3 seconds, then is knocked out**. During those 3 s its head does no damage, it **still scores** (hill time,
   race progress), and other monsters keep attacking it but do no damage. The knockout goes to whoever brought it to 0.
-- **Body – Feathers:** Health −2, Armor −1, Weight −2, Movement Speed +1, Attack Speed +1, Dodge +1.
+- **Body – Feathers:** Health −2, Weight −2, Movement Speed +1, Attack Speed +1, Dodge +1.
   *Flutter:* no fall damage. Combo *Feathered Flight:* with **Flying**, it flies faster and dodges more.
 - **Legs – Runner Legs:** Movement Speed +3, Dodge +2, Weight −1. *Zigzag:* harder to hit while moving.
 
@@ -252,12 +252,12 @@ Starting values, to be tuned after watching real battles. Some parts are meant t
   knock back. *Sidewinder:* faster on Desert sand.
 
 **🐧 Penguin**
-- **Head – Pointy Beak:** Attack Damage +1, Reach **medium**.
+- **Head – Pointy Beak:** Reach **medium** (no damage bonus: the reach is its strength). **Piercing:** its bites ignore armor and crack a hiding Shell (full damage).
 - **Body:** Labels **Warm** and **Swimming**. *Belly Slide:* faster on ice.
 - **Legs – Waddle:** Movement Speed −2 on land, +4 on ice. (Body and legs ice boosts stack.)
 
 **🦭 Walrus**
-- **Head – Tusks:** Attack Damage **+4** (most in the game), Attack Speed −3 (very slow).
+- **Head – Tusks:** Attack Damage **+4** (most in the game), Attack Speed −3 (very slow). **Piercing:** its bites ignore armor and crack a hiding Shell (full damage).
   *Haul Out:* climbs out of water and holes instantly.
 - **Body – Blubber:** Health **+4** (most in the game), Dodge −2, Weight +3, no armor. Label **Warm**.
   Heavy, so it almost always cracks thin ice.

@@ -107,7 +107,7 @@ Captain faces are 24×24 pixel-art portraits in `portraits.js` (keyed by Captain
 
 ## Biologists Arena (was ARENA)
 
-Monster game-show party game, folder `js/games/arena/` (id `arena`). Rules: `docs/arena-rules.md`
+Monster game-show party game (Mythic Dragon/Phoenix switched off for now: `MYTHICS_ON` in `data.js`), folder `js/games/arena/` (id `arena`). Rules: `docs/arena-rules.md`
 (source of truth). **Redesigned Dec 2026:** no store, money, betting or cheer; each round is
 vote (map + mode) → creature making (random parts, merging, 2 storage slots) → hands-off battle, scored in
 points with achievements. 5 modes (Brawl, King of the Hill, Race, Boss Fight, Team Battle), 5 maps, 12 animals.
