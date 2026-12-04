@@ -41,7 +41,8 @@ rebuild their monster from new random parts, then watch it fight on its own. **M
   - Passing goes in **scoreboard order**: 1st passes to 2nd, 2nd to 3rd, and so on, and last place passes to 1st.
     Players tied on points keep their order from the last round (⚠ in round 2, ties are random).
   - While drafting, the phone shows your current monster and storage, so you can plan.
-  - Then the normal building time (placing, merging, storage), shortened to **30 seconds**.
+  - Then the normal building time (placing, merging, storage): **60 seconds** (raised from 30, Dec 2026),
+    or less if everyone taps the **Ready** button pinned to the bottom of the phone.
 - **Levels:** a part from the same animal as one you already have (equipped or stored) can be **merged**
   to level it up, up to **level 3**. Shown as stars ★★☆, and the part looks bigger.
 - **Storage:** 2 slots that hold any part (with its level) for later rounds. Stored parts can also be merged.
@@ -114,6 +115,8 @@ rebuild their monster from new random parts, then watch it fight on its own. **M
 - **Two teams:** Team Petri 🧫 vs Team Beaker 🧪. Each monster gets a team-colored ring under it on the TV.
 - **Picking teams:** split by the scoreboard so it's fair: 1st and 4th vs 2nd and 3rd, and so on
   (round 1: random). Teams are shown on the TV and phones before the fight.
+  **Zoologists Test Duel:** each player's 2 monsters are always on the same team (each monster carries a
+  `team` value, the player's id, for this).
 - **Odd number of players:** the smaller team gets a **Lab Specimen**, a monster the game builds from
   3 random parts. It fights like anyone else but scores for no one.
 - **Brain:** like Brawl: attack the nearest enemy. No ganging up on purpose.

@@ -88,4 +88,20 @@ export const games = [
       'Last place gets a secret <b>Lab Bonus</b> part each round.',
     ],
   },
+  {
+    id: 'arena-test',
+    name: 'Zoologists Test',
+    icon: '🧪',
+    minPlayers: 0, // Free for all needs no phones; Duel needs exactly 2
+    maxPlayers: 8,
+    description: 'Test Biologists Arena: Free for all (pick 6 monsters on the laptop) or Duel (2 phones, 2 monsters each).',
+    host: () => import('./arena-test/host.js'),
+    controller: () => import('./arena-test/controller.js'),
+    rules: [
+      '<b>Free for all:</b> on the laptop, pick the head, body and legs (and their levels) of 6 monsters, then press Fight!',
+      '<b>Duel:</b> 2 phones, 2 monsters each. It plays the full Biologists Arena game as if there were 4 players.',
+      'In a Duel, use the <b>tabs at the top</b> of your phone to switch between your 2 monsters. Your monsters always share a team in Team Battles.',
+      'You get extra time to build, and <b>Ready</b> ends a step early once every monster is done.',
+    ],
+  },
 ];

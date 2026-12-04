@@ -5,14 +5,20 @@ import { monsterSprite } from './sprites.js';
 import { monsterStats, statBars } from './stats.js';
 import { loadStyles, SLOT_NAMES } from './ui.js';
 
-export function mount({ container, me, sendInput }) {
+export function mount({ container, me, sendInput: send }) {
   loadStyles();
   container.innerHTML = `
     <div class="arp">
       <div class="arp-head"><span class="arp-name"></span><span><span class="arp-points"></span><span class="arp-timer"></span></span></div>
+      <div class="arp-seats"></div>
       <div class="arp-body"></div>
     </div>`;
   const body = container.querySelector('.arp-body');
+  const seatsEl = container.querySelector('.arp-seats');
+  // Zoologists Test Duel: this phone may own 2 monsters ("seats"). Every input says which one.
+  let seat = null, mySeats = [], wasDone = false;
+  const sendInput = (msg) => send({ ...msg, seat });
+  const done = (p) => (state.phase === 'draft' ? p.picked || !p.pack : ['setup', 'vote', 'build'].includes(state.phase) ? p.ready : true);
   const nameEl = container.querySelector('.arp-name');
   const pointsEl = container.querySelector('.arp-points');
   const timerEl = container.querySelector('.arp-timer');
@@ -113,7 +119,7 @@ export function mount({ container, me, sendInput }) {
       ${mine.tray.length ? `<h3>New parts</h3><div class="arp-parts">${tray}</div>` : ''}
       <h3>Your monster</h3><div class="arp-parts">${slots}</div>
       <h3>Storage</h3><div class="arp-parts">${storage}</div>
-      <button type="button" class="big-btn" data-act="ready">Ready</button>`;
+      <div class="arp-ready"><button type="button" class="big-btn" data-act="ready">Ready ✓</button></div>`;
   }
 
   function view() {
@@ -193,6 +199,31 @@ export function mount({ container, me, sendInput }) {
   body.addEventListener('click', onClick);
   body.addEventListener('submit', onSubmit);
 
+  // Tabs to switch monsters, only when this phone has more than one.
+  const status = (p) => (['setup', 'vote', 'draft', 'build'].includes(state.phase)
+    ? (done(p) ? '✓ Done' : 'Your turn') : `${p.points} pts`);
+  function renderSeats() {
+    seatsEl.hidden = mySeats.length < 2;
+    if (seatsEl.hidden) return;
+    const html = mySeats.map((id, i) => {
+      const p = state.players[id];
+      return `<button type="button" class="${id === seat ? 'on' : ''}" data-seat="${id}" style="--c:${p.color}">
+        <b>${i + 1}. ${escapeHtml(p.name)}</b><small>${status(p)}</small></button>`;
+    }).join('');
+    if (seatsEl.innerHTML !== html) seatsEl.innerHTML = html;
+  }
+  seatsEl.addEventListener('click', (e) => {
+    const id = e.target.closest('[data-seat]')?.dataset.seat;
+    if (!id || id === seat) return;
+    seat = id;
+    sel = null;
+    mine = state.players[seat];
+    wasDone = done(mine);
+    renderSeats();
+    render();
+    window.scrollTo(0, 0);
+  });
+
   return {
     update(next, meNow) {
       if (!next) return;
@@ -202,7 +233,17 @@ export function mount({ container, me, sendInput }) {
         window.scrollTo(0, 0);
       }
       state = next;
-      mine = state.players[myId];
+      mySeats = Object.keys(state.players).filter((id) => (state.players[id].owner ?? id) === myId);
+      if (!mySeats.includes(seat)) seat = mySeats[0] ?? null;
+      // This monster JUST finished the current step and another hasn't: jump to that one once.
+      // (Only on the moment it finishes, so tapping back to a finished monster isn't undone.)
+      const current = seat && state.players[seat];
+      const nowDone = Boolean(current && done(current));
+      const waitingOne = mySeats.find((id) => !done(state.players[id]));
+      if (nowDone && !wasDone && waitingOne && waitingOne !== seat) { seat = waitingOne; sel = null; window.scrollTo(0, 0); }
+      wasDone = Boolean(seat && done(state.players[seat]));
+      mine = seat ? state.players[seat] : null;
+      renderSeats();
       endsAt = state.left === null ? 0 : Date.now() + state.left * 1000;
       if (mine) render();
       else body.innerHTML = '<div class="arp-wait"><h2>Game in progress</h2><p class="muted">You\'ll join next game.</p></div>';

@@ -12,11 +12,16 @@ import { loadStyles, partsLine } from './ui.js';
 
 const shuffle = (list) => [...list].sort(() => Math.random() - 0.5);
 
-export function start({ container, players, setPhoneState, onExit }) {
+// `seats` (optional): one entry per monster, { id, playerId, player, color, team }. Without it every
+// player gets one monster. Zoologists Test's Duel uses seats to give each of 2 phones 2 monsters;
+// `team` keeps a player's monsters together when Team Battle is built.
+export function start({ container, players, setPhoneState, onExit, seats = null, title = '🧬 Biologists Arena', times = {} }) {
+  const T = { ...TIMES, ...times }; // seconds per step; Duel gives more because each phone runs 2 monsters
   loadStyles();
   const spare = shuffle(MONSTER_NAMES);
-  const owners = new Map(players.map((p) => [p.id, {
-    id: p.id, player: p.name, color: p.color, name: spare.pop(), online: true,
+  const seatList = seats ?? players.map((p) => ({ id: p.id, playerId: p.id, player: p.name, color: p.color, team: p.id }));
+  const owners = new Map(seatList.map((s) => [s.id, {
+    id: s.id, playerId: s.playerId, player: s.player, color: s.color, team: s.team, name: spare.pop(), online: true,
     ...P.newOwner(), ready: false, vote: { map: null, mode: null }, result: null,
   }]));
   const list = () => [...owners.values()];
@@ -30,7 +35,7 @@ export function start({ container, players, setPhoneState, onExit }) {
 
   container.innerHTML = `
     <div class="ar">
-      <div class="ar-hud"><div class="ar-title">🧬 Biologists Arena</div><div class="ar-round"></div><div class="ar-timer"></div></div>
+      <div class="ar-hud"><div class="ar-title">${title}</div><div class="ar-round"></div><div class="ar-timer"></div></div>
       <div class="ar-stage"></div>
     </div>`;
   const stage = container.querySelector('.ar-stage');
@@ -44,7 +49,7 @@ export function start({ container, players, setPhoneState, onExit }) {
       left: endsAt ? Math.max(0, Math.round((endsAt - Date.now()) / 1000)) : null,
       options, map, mode,
       players: Object.fromEntries(list().map((o) => [o.id, {
-        name: o.name, color: o.color, parts: o.parts, levels: o.levels, storage: o.storage,
+        owner: o.playerId, name: o.name, color: o.color, parts: o.parts, levels: o.levels, storage: o.storage,
         tray: o.tray, pack: phase === 'draft' ? o.pack : null, picked: o.picked, bonus: o.bonus,
         ready: o.ready, vote: o.vote, points: o.points, result: o.result, rank: o.rank ?? null,
       }])),
@@ -122,7 +127,16 @@ export function start({ container, players, setPhoneState, onExit }) {
       const champs = over.filter((o) => o.rank === 1);
       const rows = over.map((o) => `<tr><td>${o.rank}</td><td style="color:${o.color}">${escapeHtml(o.player)}</td>
         <td>${escapeHtml(o.name)}</td><td>${o.knockouts}</td><td><b>${o.points}</b></td></tr>`).join('');
-      screen(`🏆 ${champs.map((o) => escapeHtml(o.player)).join(' & ')} ${champs.length > 1 ? 'share the win!' : 'wins Biologists Arena!'}`, '',
+      // With seats (Duel), a player's monsters add their points together and the player with more wins.
+      const teams = seats ? [...new Set(seatList.map((s) => s.playerId))].map((pid) => {
+        const mine = list().filter((o) => o.playerId === pid);
+        return { player: mine[0].player, color: mine[0].color, points: mine.reduce((sum, o) => sum + o.points, 0) };
+      }).sort((a, b) => b.points - a.points) : null;
+      const headline = teams
+        ? (teams[0].points === teams[1]?.points ? `🏆 It's a tie at ${teams[0].points} points!` : `🏆 ${escapeHtml(teams[0].player)} wins the duel!`)
+        : `🏆 ${champs.map((o) => escapeHtml(o.player)).join(' & ')} ${champs.length > 1 ? 'share the win!' : 'wins Biologists Arena!'}`;
+      const teamLine = teams ? teams.map((t) => `<span style="color:${t.color}">${escapeHtml(t.player)}: ${t.points} pts</span>`).join(' · ') : '';
+      screen(headline, teamLine,
         `<table class="ar-table"><tr><th>#</th><th>Player</th><th>Monster</th><th>Knockouts</th><th>Points</th></tr>${rows}</table>
          <div class="ar-buttons"><button class="big-btn" data-act="again">Play again</button>
          <button class="big-btn ghost" data-act="menu">Game menu</button></div>`);
@@ -134,7 +148,7 @@ export function start({ container, players, setPhoneState, onExit }) {
   function enter(next) {
     phase = next;
     for (const o of owners.values()) o.ready = false;
-    endsAt = TIMES[next] ? Date.now() + TIMES[next] * 1000 : 0;
+    endsAt = T[next] ? Date.now() + T[next] * 1000 : 0;
     if (next === 'vote') openVote();
     if (next === 'draft') openDraft();
     if (next === 'build') openBuild();
@@ -164,7 +178,7 @@ export function start({ container, players, setPhoneState, onExit }) {
     draftOrder = P.scoreboard(list(), seatOrder);
     pickNo = 0;
     for (const o of owners.values()) { o.pack = P.newPack(); o.picked = false; o.tray = []; }
-    endsAt = Date.now() + TIMES.pick * 1000;
+    endsAt = Date.now() + T.pick * 1000;
   }
 
   // Everyone has picked (or time ran out): pass the packs, or move on when they're empty.
@@ -173,7 +187,7 @@ export function start({ container, players, setPhoneState, onExit }) {
     P.passPacks(draftOrder);
     pickNo++;
     if (list().every((o) => !o.pack)) return enter('build');
-    endsAt = Date.now() + TIMES.pick * 1000;
+    endsAt = Date.now() + T.pick * 1000;
     render();
   }
 
@@ -186,7 +200,7 @@ export function start({ container, players, setPhoneState, onExit }) {
   }
 
   function startBattle() {
-    const monsters = list().map((o) => ({ id: o.id, name: o.name, color: o.color, ...P.monsterOf(o) }));
+    const monsters = list().map((o) => ({ id: o.id, name: o.name, color: o.color, team: o.team, ...P.monsterOf(o) }));
     const top = Math.max(...list().map((o) => o.points));
     const leaders = top > 0 ? list().filter((o) => o.points === top).map((o) => o.id) : [];
     battle = createBattle(monsters, { leaders });
@@ -274,8 +288,9 @@ export function start({ container, players, setPhoneState, onExit }) {
 
   return {
     handleInput(id, msg) {
-      const o = owners.get(id);
-      if (!o) return;
+      // A phone with more than one monster says which one with `seat`.
+      const o = owners.get(msg.seat ?? id);
+      if (!o || o.playerId !== id) return;
       if (phase === 'setup') {
         if (msg.type !== 'name' || o.ready) return;
         const name = String(msg.name || '').trim().slice(0, 16);
@@ -299,7 +314,7 @@ export function start({ container, players, setPhoneState, onExit }) {
       }
     },
     setOnline(onlineIds) {
-      for (const o of owners.values()) o.online = onlineIds.has(o.id);
+      for (const o of owners.values()) o.online = onlineIds.has(o.playerId);
       publish();
     },
     stop() {

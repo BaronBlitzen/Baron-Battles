@@ -118,3 +118,14 @@ designed for 4–8). Code: `data.js` (balance numbers), `sprites.js` (head/body/
 `battle.js` (DOM-free simulation, safe to run thousands of times for balance), `render.js` (TV canvas),
 `host.js`, `controller.js`, `ui.js`, `css/arena.css`. TV-only test battle:
 `docs/arena-battle-test.html`.
+
+**Zoologists Test** (id `arena-test`, folder `js/games/arena-test/`) is a test menu in the game picker:
+- **Free for all:** pick the parts and levels of 6 monsters on the laptop and watch them fight. No phones needed.
+- **Duel:** exactly 2 phones, 2 monsters each, playing the full game as 4 "seats".
+
+How Duel works:
+- The arena host's `start()` takes optional `seats` (`{ id, playerId, player, color, team }`), `title` and
+  `times`.
+- Phone state gives each monster an `owner`. Phone inputs carry `seat`, and the phone shows tabs to switch
+  monsters.
+- Duel doubles the setup, pick and build times. A player's monsters share a `team` (for Team Battle, once it's built).
