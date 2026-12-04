@@ -149,7 +149,7 @@ export const ACHIEVEMENTS = {
 export const PACK_SIZE = 4;
 export const STORAGE_SLOTS = 2;
 export const MYTHIC_WEIGHT = 1 / 3;
-export const TIMES = { setup: 40, vote: 15, pick: 10, build: 60, reveal: 7 }; // seconds (Ready ends a step early)
+export const TIMES = { setup: 40, vote: 15, pick: 10, build: 30, reveal: 7 }; // seconds (Ready ends a step early)
 
 // Brawl fast-forward: playback speed after this many seconds.
 export const FAST_FORWARD = [{ at: 150, speed: 3 }, { at: 120, speed: 2 }];

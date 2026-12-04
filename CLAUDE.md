@@ -128,4 +128,4 @@ How Duel works:
   `times`.
 - Phone state gives each monster an `owner`. Phone inputs carry `seat`, and the phone shows tabs to switch
   monsters.
-- Duel doubles the setup, pick and build times. A player's monsters share a `team` (for Team Battle, once it's built).
+- Duel gives more time: building is 60 s (30 s normally), and naming and draft picks are doubled. A player's monsters share a `team` (for Team Battle, once it's built).

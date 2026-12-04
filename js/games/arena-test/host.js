@@ -150,7 +150,7 @@ export function start({ container, players, setPhoneState, onExit }) {
     ]);
     duel = Arena.start({
       container, players, seats, title: '🧪 Zoologists Test · Duel',
-      times: { setup: 80, pick: 20, build: 120 }, // twice the usual: each phone handles 2 monsters
+      times: { setup: 80, pick: 20, build: 60 }, // more time: each phone handles 2 monsters
       setPhoneState: (s) => setPhoneState({ mode: 'duel', arena: s }),
       onExit: (action) => (action === 'again' ? startDuel() : showMenu()),
     });

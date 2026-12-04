@@ -41,8 +41,8 @@ rebuild their monster from new random parts, then watch it fight on its own. **M
   - Passing goes in **scoreboard order**: 1st passes to 2nd, 2nd to 3rd, and so on, and last place passes to 1st.
     Players tied on points keep their order from the last round (⚠ in round 2, ties are random).
   - While drafting, the phone shows your current monster and storage, so you can plan.
-  - Then the normal building time (placing, merging, storage): **60 seconds** (raised from 30, Dec 2026),
-    or less if everyone taps the **Ready** button pinned to the bottom of the phone.
+  - Then the normal building time (placing, merging, storage): **30 seconds** (60 in a Zoologists Test
+    Duel), or less if everyone taps the **Ready** button pinned to the bottom of the phone.
 - **Levels:** a part from the same animal as one you already have (equipped or stored) can be **merged**
   to level it up, up to **level 3**. Shown as stars ★★☆, and the part looks bigger.
 - **Storage:** 2 slots that hold any part (with its level) for later rounds. Stored parts can also be merged.
