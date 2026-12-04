@@ -7,7 +7,7 @@ import { TIMES, ROUNDS, MONSTER_NAMES, MAPS, MODES, FINAL_MULTIPLIER, ACHIEVEMEN
 import * as P from './parts.js';
 import { createBattle } from './battle.js';
 import { createRenderer } from './render.js';
-import { monsterSprite } from './sprites.js';
+import { paintPicture } from './sprites.js';
 import { loadStyles, partsLine } from './ui.js';
 
 const shuffle = (list) => [...list].sort(() => Math.random() - 0.5);
@@ -69,10 +69,7 @@ export function start({ container, players, setPhoneState, onExit, seats = null,
 
   function paintPictures() {
     for (const canvas of stage.querySelectorAll('[data-pic]')) {
-      const sprite = monsterSprite(P.monsterOf(owners.get(canvas.dataset.pic)));
-      canvas.width = sprite.width;
-      canvas.height = sprite.height;
-      canvas.getContext('2d').drawImage(sprite, 0, 0);
+      paintPicture(canvas, P.monsterOf(owners.get(canvas.dataset.pic)));
     }
   }
 

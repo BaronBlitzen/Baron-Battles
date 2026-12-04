@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biologists Arena: creature preview</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: #14111f; color: #f4f1ff; font-family: system-ui, sans-serif; }
+  main { max-width: 1400px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  h2 { margin: 28px 0 4px; font-size: 20px; }
+  p { margin: 0 0 12px; color: #a69cc4; font-size: 14px; max-width: 900px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0 12px; }
+  button, select { font: inherit; color: inherit; background: #241e38; border: 1px solid #3a3155; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .animals { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .card { background: #f4efe2; color: #1d1b26; border: 3px solid #f4efe2; border-radius: 14px; padding: 8px; text-align: center; }
+  .card.mythic { border-color: #9775fa; box-shadow: 0 0 0 2px #7048e8; }
+  .card canvas { width: 100%; display: block; }
+  .card b { display: block; font-size: 15px; }
+  .card small { display: block; font-size: 12px; color: #6b6577; line-height: 1.35; }
+  .scroll { overflow-x: auto; padding-bottom: 6px; }
+  table.grid { border-collapse: separate; border-spacing: 4px; }
+  table.grid th { font-size: 12px; font-weight: 700; color: #a69cc4; white-space: nowrap; padding: 2px 4px; }
+  table.grid th.row { text-align: right; }
+  table.grid td { background: #f4efe2; border-radius: 8px; padding: 2px; width: 96px; }
+  table.grid td.same { background: #ffe8a3; }
+  table.grid canvas { width: 92px; display: block; }
+  .mixes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Biologists Arena: creature preview</h1>
+  <p>All 12 animals in the flat cartoon style, drawn by <code>js/games/arena/sprites.js</code>.
+    Shark, Turtle, Chicken and Goat are in the game already. The other 8 are drawings only so far
+    (no stats or abilities yet). Purple outline = Mythic.</p>
+  <div class="bar"><label><input type="checkbox" id="walk" checked> Walking animation</label></div>
+  <div class="animals" id="animals"></div>
+
+  <h2>Random mixes</h2>
+  <p>Random heads, bodies, legs and levels (★ = level). Level-ups make that part bigger.</p>
+  <div class="bar"><button id="shuffle">🎲 Shuffle</button></div>
+  <div class="mixes" id="mixes"></div>
+
+  <h2>Every head on every body</h2>
+  <p>Rows are heads, columns are bodies (each body stands on its own animal's legs). Check that every head sits
+    on the neck nicely. Yellow = the real animal.</p>
+  <div class="scroll"><table class="grid" id="heads"></table></div>
+
+  <h2>Every body on every pair of legs</h2>
+  <p>Rows are legs, columns are bodies (each with its own animal's head). Penguin, Walrus and Snake sit low,
+    Dragon and Phoenix wings hover.</p>
+  <div class="scroll"><table class="grid" id="legs"></table></div>
+</main>
+<script type="module">
+  import { monsterSprite, DRAWN_ANIMALS, SPRITE_W, SPRITE_GROUND, RES_PER_UNIT } from '../js/games/arena/sprites.js';
+
+  const $ = (id) => document.getElementById(id);
+  const INFO = {
+    shark: ['🦈 Shark', 'Huge Chomp · Fish Skin · Tail Fin'],
+    turtle: ['🐢 Turtle', 'Snapping Beak · Shell · Stumpy Feet'],
+    chicken: ['🐔 Chicken', 'Pecker · Feathers · Runner Legs'],
+    frog: ['🐸 Frog', 'Sticky Tongue · Rubbery Body · Springy Legs'],
+    goat: ['🐐 Goat', 'Battering Horns · Woolly Coat · Hooves'],
+    stag: ['🦌 Stag', 'Antlers · Body · Hooves'],
+    spider: ['🕷️ Spider', 'Fangs · Body · Legs'],
+    snake: ['🐍 Snake', 'Fangs · Scales · Slither'],
+    penguin: ['🐧 Penguin', 'Pointy Beak · Body · Waddle'],
+    walrus: ['🦭 Walrus', 'Tusks · Blubber · Flippers'],
+    dragon: ['🐉 Dragon', 'Dragon Maw · Dragon Scales · Dragon Wings'],
+    phoenix: ['🔥 Phoenix', 'Fire Beak · Rebirth · Fire Wings'],
+  };
+  const MYTHIC = new Set(['dragon', 'phoenix']);
+  const name = (id) => INFO[id][0].split(' ').slice(1).join(' ');
+
+  // All pictures use the same crop (ground at the bottom) so sizes and heights compare fairly.
+  const ABOVE = 185 * RES_PER_UNIT, BELOW = 10 * RES_PER_UNIT;
+  function paint(canvas, monster, frame = 0) {
+    const sprite = monsterSprite(monster, frame);
+    canvas.width = SPRITE_W;
+    canvas.height = ABOVE + BELOW;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(sprite, 0, SPRITE_GROUND - ABOVE, SPRITE_W, ABOVE + BELOW, 0, 0, SPRITE_W, ABOVE + BELOW);
+  }
+  const pure = (id) => ({ head: id, body: id, legs: id });
+
+  // The 12 animals, walking.
+  const walkers = [];
+  for (const id of DRAWN_ANIMALS) {
+    const card = document.createElement('div');
+    card.className = `card ${MYTHIC.has(id) ? 'mythic' : ''}`;
+    const canvas = document.createElement('canvas');
+    card.append(canvas);
+    card.insertAdjacentHTML('beforeend', `<b>${INFO[id][0]}${MYTHIC.has(id) ? ' (Mythic)' : ''}</b><small>${INFO[id][1]}</small>`);
+    $('animals').append(card);
+    walkers.push([canvas, pure(id)]);
+    paint(canvas, pure(id));
+  }
+  let frame = 0;
+  setInterval(() => {
+    frame = $('walk').checked ? 1 - frame : 0;
+    for (const [canvas, m] of walkers) paint(canvas, m, frame);
+  }, 260);
+
+  // Random mixes.
+  const any = () => DRAWN_ANIMALS[Math.floor(Math.random() * DRAWN_ANIMALS.length)];
+  const lvl = () => 1 + Math.floor(Math.random() * 3);
+  function mixes() {
+    $('mixes').innerHTML = '';
+    for (let i = 0; i < 12; i++) {
+      const m = { head: any(), body: any(), legs: any(), levels: { head: lvl(), body: lvl(), legs: lvl() } };
+      const card = document.createElement('div');
+      card.className = 'card';
+      const canvas = document.createElement('canvas');
+      card.append(canvas);
+      const stars = (s) => '★'.repeat(m.levels[s]);
+      card.insertAdjacentHTML('beforeend', `<small>${name(m.head)} head ${stars('head')}<br>${name(m.body)} body ${stars('body')}<br>${name(m.legs)} legs ${stars('legs')}</small>`);
+      $('mixes').append(card);
+      paint(canvas, m);
+    }
+  }
+  $('shuffle').onclick = mixes;
+  mixes();
+
+  // Big grids.
+  function grid(table, rowLabel, make) {
+    const head = `<tr><th></th>${DRAWN_ANIMALS.map((c) => `<th>${INFO[c][0]}</th>`).join('')}</tr>`;
+    table.innerHTML = head + DRAWN_ANIMALS.map((r) =>
+      `<tr><th class="row">${INFO[r][0]} ${rowLabel}</th>${DRAWN_ANIMALS.map((c) => `<td class="${r === c ? 'same' : ''}"><canvas data-r="${r}" data-c="${c}"></canvas></td>`).join('')}</tr>`).join('');
+    for (const canvas of table.querySelectorAll('canvas')) paint(canvas, make(canvas.dataset.r, canvas.dataset.c));
+  }
+  grid($('heads'), 'head', (r, c) => ({ head: r, body: c, legs: c }));
+  grid($('legs'), 'legs', (r, c) => ({ head: c, body: c, legs: r }));
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 //   4 players; a player's 2 monsters always share a team (for Team Battle, once it's built).
 import { escapeHtml } from '../../supabase.js';
 import { ANIMALS, ANIMAL_IDS, SLOTS, PARTS, MAX_LEVEL, ACHIEVEMENTS, MONSTER_NAMES } from '../arena/data.js';
-import { monsterSprite } from '../arena/sprites.js';
+import { paintPicture } from '../arena/sprites.js';
 import { createBattle } from '../arena/battle.js';
 import { createRenderer } from '../arena/render.js';
 import { loadStyles, SLOT_NAMES } from '../arena/ui.js';
@@ -102,10 +102,7 @@ export function start({ container, players, setPhoneState, onExit }) {
 
   function paintCard(i) {
     const canvas = container.querySelector(`canvas[data-m="${i}"]`);
-    const sprite = monsterSprite(monsters[i]);
-    canvas.width = sprite.width;
-    canvas.height = sprite.height;
-    canvas.getContext('2d').drawImage(sprite, 0, 0);
+    paintPicture(canvas, monsters[i]);
   }
 
   // A fresh fight that hasn't started yet (it still shows the monsters standing on the platform).

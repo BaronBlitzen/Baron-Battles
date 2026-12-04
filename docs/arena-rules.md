@@ -356,11 +356,13 @@ Every map works with every mode. Each lists its features, then its layout per mo
 - **Side view**, monsters face right. Each monster is a head, a body and legs drawn separately.
 - Motion: legs have 2 walking frames, monsters bob while walking and breathe while standing, squash and flash
   white when hit, and burst into pieces when knocked out.
-- **Attach points:** for now every body shares one neck spot and one hip spot (good enough for the first four
-  animals). Later, as planned: each **body** marks a "neck spot" (where the head goes) and a "hip spot" (where the legs go).
-  Heads and legs mark which of their own pixels plug in. So Shark, Turtle and Walrus bodies have the head
-  **in front**, Chicken has it **on top**, and Snake "legs" let the body lie along the ground.
-- Before building, a **preview page** shows every head/body/legs combination so the user can check nothing looks broken.
+- **Attach points:** each **body** has its own neck spot (`BODY_NECK` in `sprites.js`; Penguin's is up top,
+  Walrus and Dragon's far forward) and each pair of **legs** has its own height (`LEG_HEIGHT`): Penguin and
+  Walrus sit low, Snake has almost none so the body lies along the ground, and Dragon and Phoenix wings hover.
+  Wings draw the far wing behind the body and the near wing in front.
+- **Preview page:** `docs/arena-creatures.html` shows all 12 animals walking, random mixes with levels, and
+  every head on every body and every body on every pair of legs. All 12 are drawn (Dec 2026); the 8 new ones
+  are drawings only until build step 2 adds their stats and abilities.
 - Mythic part cards have a purple outline. Higher-level parts are drawn bigger.
 
 ## Ideas for later (not part of the first version)

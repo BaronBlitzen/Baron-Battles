@@ -41,7 +41,7 @@
 </main>
 <script type="module">
   import { ANIMALS, ANIMAL_IDS, SLOTS, PARTS, ACHIEVEMENTS, MAX_LEVEL } from '../js/games/arena/data.js';
-  import { monsterSprite, SPRITE_W, SPRITE_H } from '../js/games/arena/sprites.js';
+  import { paintPicture } from '../js/games/arena/sprites.js';
   import { createBattle } from '../js/games/arena/battle.js';
   import { createRenderer } from '../js/games/arena/render.js';
 
@@ -80,13 +80,7 @@
       card.style.borderColor = m.color;
       card.innerHTML = `<header><b style="color:${m.color}">${m.name}</b></header>`;
       const pic = document.createElement('canvas');
-      pic.width = SPRITE_W;
-      pic.height = SPRITE_H;
-      const paint = () => {
-        const ctx = pic.getContext('2d');
-        ctx.clearRect(0, 0, SPRITE_W, SPRITE_H);
-        ctx.drawImage(monsterSprite(m), 0, 0);
-      };
+      const paint = () => paintPicture(pic, m);
       paint();
       card.append(pic);
       for (const slot of SLOTS) {

@@ -1,7 +1,7 @@
 // Biologists Arena – phone side: name your monster, vote, draft parts, build, then watch.
 import { escapeHtml } from '../../supabase.js';
 import { ANIMALS, SLOTS, PARTS, MAPS, MODES, MONSTER_NAMES, MAX_LEVEL, LABELS } from './data.js';
-import { monsterSprite } from './sprites.js';
+import { paintPicture } from './sprites.js';
 import { monsterStats, statBars } from './stats.js';
 import { loadStyles, SLOT_NAMES } from './ui.js';
 
@@ -36,10 +36,7 @@ export function mount({ container, me, sendInput: send }) {
   const picture = (monster, cls = '') => `<canvas class="arp-pic ${cls}" data-sprite='${JSON.stringify(monster)}'></canvas>`;
   function paintPictures() {
     for (const canvas of body.querySelectorAll('[data-sprite]')) {
-      const sprite = monsterSprite(JSON.parse(canvas.dataset.sprite));
-      canvas.width = sprite.width;
-      canvas.height = sprite.height;
-      canvas.getContext('2d').drawImage(sprite, 0, 0);
+      paintPicture(canvas, JSON.parse(canvas.dataset.sprite));
     }
   }
   const stars = (level) => '★'.repeat(level) + '☆'.repeat(MAX_LEVEL - level);

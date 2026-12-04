@@ -117,7 +117,9 @@ designed for 4–8). Code: `data.js` (balance numbers), `sprites.js` (head/body/
 `stats.js` (parts → real numbers and phone bars), `parts.js` (draft, building, merging, points),
 `battle.js` (DOM-free simulation, safe to run thousands of times for balance), `render.js` (TV canvas),
 `host.js`, `controller.js`, `ui.js`, `css/arena.css`. TV-only test battle:
-`docs/arena-battle-test.html`.
+`docs/arena-battle-test.html`. Creature preview (all 12 animals and every combination):
+`docs/arena-creatures.html`. All 12 animals are drawn in `sprites.js`, but only the 4 in `data.js` are in the game.
+Use `paintPicture(canvas, monster)` for cards and phones (it crops to the drawing).
 
 **Zoologists Test** (id `arena-test`, folder `js/games/arena-test/`) is a test menu in the game picker:
 - **Free for all:** pick the parts and levels of 6 monsters on the laptop and watch them fight. No phones needed.
