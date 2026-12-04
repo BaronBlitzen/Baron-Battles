@@ -82,7 +82,8 @@ export function createRenderer(canvas) {
       else if (e.type === 'headless') { floatOn(f, 'HEADLESS!', '#fff3bf', 26); say(`${f.name} is running around like a headless chicken!`); }
       else if (e.type === 'rebirth') { floatOn(f, 'REBORN!', '#ffd43b', 28); say(`${f.name} rises from the ashes!`); fx.push({ kind: 'ring', x: f.x, y: f.y, r: 45, color: '#ff922b', age: 0, life: 0.6 }); }
       else if (e.type === 'yank') { floatOn(f, 'YANK!', '#ff8fa3', 20); if (other) fx.push({ kind: 'tongue', from: other, to: f, age: 0, life: 0.3 }); }
-      else if (e.type === 'web') { floatOn(f, 'WEBBED!', '#f1f3f5', 18); if (other) fx.push({ kind: 'web', from: { x: other.x, y: other.y }, to: f, age: 0, life: 0.45 }); }
+      else if (e.type === 'webBreak') floatOn(f, 'BROKE FREE!', '#f1f3f5', 18);
+      else if (e.type === 'web') { floatOn(f, 'STUCK!', '#f1f3f5', 18); if (other) fx.push({ kind: 'web', from: { x: other.x, y: other.y }, to: f, age: 0, life: 0.45 }); }
       else if (e.type === 'flame') fx.push({ kind: 'flame', ...e, age: 0, life: 0.45 });
       else if (e.type === 'fastForward') say(`${'⏩'.repeat(e.speed - 1)} FAST FORWARD ×${e.speed}`, 3);
       else if (e.type === 'lava' && other && !other.isBoss) say(`${other.name} yeets ${f.name} into the lava!`);
@@ -551,7 +552,45 @@ export function createRenderer(canvas) {
         ctx.beginPath(); ctx.moveTo(x - 30, y - 10 - i * 14); ctx.lineTo(x + 30, y - 30 - i * 10); ctx.stroke();
       }
     }
+    if (f.webHp > 0) cocoon(x, y - lift, (SPRITE_GROUND - monsterSprite(look, frame).topRow - sink) * K, f.webHp / f.webMax);
     if (f.finished) { ctx.font = '26px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🏁', x + 30, top); }
+  }
+
+  // Stuck in a Spider web: thick white strands (with a dark edge so they show on any map) wrapped
+  // over the whole monster, thinning out as it bites through, and a bar under it showing web left.
+  function cocoon(x, feet, h, left) {
+    const w = 50, top = feet - h - 8;
+    ctx.save();
+    ctx.globalAlpha = 0.3 + 0.25 * left;
+    ellipse(x, feet - h / 2, w, h / 2 + 10, '#f8f9fa');
+    ctx.globalAlpha = 1;
+    ctx.lineCap = 'round';
+    const paths = [];
+    const strands = 3 + Math.ceil(left * 6);
+    for (let i = 0; i < strands; i++) {
+      // Criss-cross wraps going round the body, tilted each way.
+      const yy = top + ((i + 0.5) / strands) * (h + 8), tilt = (i % 2 ? 1 : -1) * 16;
+      paths.push([[x - w, yy - tilt], [x, yy + 10], [x + w, yy + tilt], i % 3 ? 3 : 4]);
+    }
+    for (const dx of [-0.55, 0, 0.55]) {
+      paths.push([[x + dx * w * 0.6, top], [x + dx * w * 1.3, feet - h / 2], [x + dx * w * 0.6, feet + 4], 2.5]);
+    }
+    for (const pass of [0, 1]) {
+      ctx.strokeStyle = pass ? '#ffffff' : 'rgba(30, 25, 40, 0.55)';
+      for (const [a, c, b, lw] of paths) {
+        ctx.lineWidth = pass ? lw : lw + 2.5;
+        ctx.beginPath();
+        ctx.moveTo(...a);
+        ctx.quadraticCurveTo(...c, ...b);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    // Web left: a white bar just under the monster's feet.
+    ctx.fillStyle = INK;
+    ctx.fillRect(x - 32, feet + 20, 64, 10);
+    ctx.fillStyle = '#f8f9fa';
+    ctx.fillRect(x - 30, feet + 22, 60 * left, 6);
   }
 
   function label(f) {
@@ -630,7 +669,6 @@ export function createRenderer(canvas) {
         ctx.lineWidth = e.kind === 'tongue' ? 7 : 2;
         ctx.strokeStyle = e.kind === 'tongue' ? '#ff8fa3' : '#f8f9fa';
         ctx.beginPath(); ctx.moveTo(sx(e.from.x), sy(e.from.y) - 50); ctx.lineTo(sx(e.to.x), sy(e.to.y) - 40); ctx.stroke();
-        if (e.kind === 'web') ellipse(sx(e.to.x), sy(e.to.y) - 40, 22, 14, null, 2, '#f8f9fa');
         ctx.globalAlpha = 1;
       } else if (e.kind === 'coconut') {
         ellipse(sx(e.x) + 10, sy(e.y) - 80 + t * 80, 7, 7, '#6d4526', 2);

@@ -27,9 +27,9 @@ export const SLOTS = ['head', 'body', 'legs'];
 export const PARTS = {
   head: {
     shark: {
-      name: 'Huge Chomp', stats: { damage: 3, attackSpeed: -1, knockback: 1 }, reach: 'short',
-      frenzy: { step: 0.15, max: 5 },
-      text: 'Huge bite. Frenzy: attacks faster each hit in a row on the same target.',
+      name: 'Huge Chomp', stats: { damage: 2, attackSpeed: -1, knockback: 1 }, reach: 'short',
+      frenzy: { step: 0.15, max: 7 },
+      text: 'Huge bite. Frenzy: attacks faster each hit in a row on the same target (up to 7 times).',
     },
     turtle: {
       name: 'Snapping Beak', stats: { damage: 1, knockback: -1 }, reach: 'short',
@@ -119,8 +119,8 @@ export const PARTS = {
     },
     spider: {
       name: 'Spinnerets', stats: { health: -1, weight: -1 },
-      webShot: { every: 5, min: 40, range: 110, slow: 0.5, secs: 2 },
-      text: 'Web Shot: now and then shoots a web at a far-away monster, slowing it by half.',
+      webShot: { every: 10, range: 110, hp: 35, immune: 3 },
+      text: 'Web Shot: every 10 s wraps a monster (near or far) in a web. It can\'t move or attack until it bites through the web (35 damage).',
     },
     snake: {
       name: 'Scales', stats: { armor: 2, dodge: 1 },

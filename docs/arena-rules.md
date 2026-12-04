@@ -194,8 +194,8 @@ Stat changes: +1 a little better, +2 clearly better, +3 a lot better (minus = wo
 Starting values, to be tuned after watching real battles. Some parts are meant to be better than others.
 
 **🦈 Shark**
-- **Head – Huge Chomp:** Attack Damage +3, Attack Speed −1, Knockback +1, Reach short.
-  *Frenzy:* attack speed goes up each time it hits the **same target in a row** (resets when it switches target).
+- **Head – Huge Chomp:** Attack Damage +2, Attack Speed −1, Knockback +1, Reach short.
+  *Frenzy:* attack speed goes up 15% each time it hits the **same target in a row**, up to **7 times** (resets when it switches target).
 - **Body – Fish Skin:** Health +2, Armor +1, Weight +2. In water: a little faster and attacks slightly faster.
   Head attaches in front.
 - **Legs – Tail Fin:** Movement Speed −2 on land, +4 in water; attacks slightly faster in water. Label **Swimming**.
@@ -242,7 +242,7 @@ Starting values, to be tuned after watching real battles. Some parts are meant t
 
 **🕷️ Spider**
 - **Head – Fangs:** Attack Damage +1. *Venom:* poison (less than Snake's) that also **slows** the target.
-- **Body:** Health −1, Weight −1. *Web Shot:* every few seconds, a web at a far-away monster slows it by half for 2 s.
+- **Body:** Health −1, Weight −1. *Web Shot:* every **10 s** it wraps an enemy in range (near or far, the one it's fighting first) in a web. The stuck monster **can't move, attack, dodge or be pushed** until it bites the web to pieces (the web has **35 health**; its normal bite damage counts). After breaking free it can't be webbed again for **3 s**. Doesn't work on the boss. On the TV the web is drawn over the stuck monster with a bar for the web left.
 - **Legs:** Movement Speed −1. Label **Climbing**.
 
 **🐍 Snake**
@@ -392,7 +392,7 @@ Numbers live in `js/games/arena/data.js` (`PARTS`, `EFFECTS`, `HILL`, `RACE`, `B
 - ⚠ **Moving:** in water without Swimming, 45% speed (Walrus head 80%); shallows 70%; snowdrifts 50%; logs 40%;
   stepping stones 50% (Leaping 120%). Thin ice cracks under monsters with Weight 4 or more. On ice, knockback slides
   about 3× farther.
-- ⚠ **Abilities:** Yank every 4 s; Flame Breath every 5 s, 7 damage plus burning; Web Shot every 5 s; Claw Swipe every
+- ⚠ **Abilities:** Yank every 4 s; Flame Breath every 5 s, 7 damage plus burning; Web Shot every 10 s (web 35 health, 3 s before the same monster can be webbed again); Claw Swipe every
   3 s, 6 damage; Antler Guard 3 damage back; Snake poison 3/s for 4 s, up to 4 stacks; Spider venom 2.5/s for 3 s and
   70% speed for 2 s; Phoenix Rebirth burst 14 damage; Fire Trail 5/s; Belly Flop 7 damage. A monster up a tree hits
   50% harder when it drops on someone (once every 4 s).

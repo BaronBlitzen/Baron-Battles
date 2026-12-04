@@ -45,6 +45,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
       poked: false,                        // Chicken Eye Poke: next attack misses
       headlessFor: 0, headlessUsed: false, koBy: undefined, // Headless Chicken
       shellFor: 0, shellUsed: false,       // Turtle Hide in Shell
+      webHp: 0, webMax: 0, webImmune: 0, webFree: 0, // stuck in a Spider web until it bites the web to pieces
       ramming: false,                      // Goat Ram
       reborn: false,                       // Phoenix Rebirth
       lastHitBy: null, lastHitAt: -99, knockouts: 0, kos: 0, place: null, damageDealt: 0,
@@ -120,7 +121,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
   const hazard = (f, amount) => hurt(f, amount, recentHitter(f), { quiet: true });
 
   function push(victim, from, amount) {
-    if (victim.isBoss) return;
+    if (victim.isBoss || victim.webHp > 0) return; // stuck in a web: it doesn't budge
     const dx = victim.x - from.x, dy = victim.y - from.y;
     const d = Math.hypot(dx, dy) || 1;
     const p = amount * victim.stats.knockTaken;
@@ -196,7 +197,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     }
     const zig = victim.stats.parts.legs.zigzag;
     const dodge = victim.stats.dodge + (zig && victim.moving ? zig.dodge : 0);
-    if (dodge && victim.heldFor <= 0 && victim.shellFor <= 0 && victim.stunFor <= 0 && random() < dodge) {
+    if (dodge && victim.heldFor <= 0 && victim.shellFor <= 0 && victim.stunFor <= 0 && victim.webHp <= 0 && random() < dodge) {
       emit('dodge', { id: victim.id });
       return false;
     }
@@ -505,7 +506,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
   function act(f, dt) {
     const { stats } = f;
     const { head, body, legs } = stats.parts;
-    for (const k of ['attackIn', 'holdIn', 'kickIn', 'ramIn', 'rethink', 'yankIn', 'flameIn', 'webIn', 'clawIn', 'trailIn', 'dropIn']) f[k] -= dt;
+    for (const k of ['attackIn', 'holdIn', 'kickIn', 'ramIn', 'rethink', 'yankIn', 'flameIn', 'webIn', 'clawIn', 'trailIn', 'dropIn', 'webImmune']) f[k] -= dt;
     f.flash = Math.max(0, f.flash - dt);
     f.lunge = Math.max(0, f.lunge - dt);
     f.heldFor = Math.max(0, f.heldFor - dt);
@@ -577,6 +578,21 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     if (wasUp && !f.up) f.dropIn = Math.min(f.dropIn, 0);
 
     f.moving = false;
+    // Stuck in a Spider web: no moving, no attacking, just biting at the web until it breaks.
+    if (f.webHp > 0) {
+      f.vx = 0; f.vy = 0; f.ramming = false;
+      if (f.attackIn <= 0) {
+        f.webHp -= stats.damage * (0.8 + random() * 0.4);
+        f.attackIn = stats.interval;
+        f.lunge = 0.15;
+        if (f.webHp <= 0) {
+          f.webHp = 0;
+          f.webImmune = f.webFree; // can't be webbed again straight away
+          emit('webBreak', { id: f.id });
+        }
+      }
+      return;
+    }
     const sliding = Math.hypot(f.vx, f.vy) > 25;
     if (sliding || f.shellFor > 0) { f.ramming = false; return; }
 
@@ -603,6 +619,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     if (L.heat && has(f, 'warm')) speed *= EFFECTS.heat.speed;
     if (L.cold && !has(f, 'warm')) speed *= EFFECTS.cold.speed;
     if (f.slowFor > 0) speed *= f.slowK;
+
     if (legs.flop && !f.inWater) speed *= Math.sin(state.time * 7 + f.maxHp) > 0 ? 1.8 : 0.2; // flop, rest, flop
     if (f.ramming) speed *= head.ram.speed;
     if (headless) speed *= 1.4; // running around like a headless chicken
@@ -668,10 +685,13 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
       const hit = strike(f, target, stats.damage, knock, { head });
       let interval = stats.interval / waterAttack;
       if (head.frenzy) {
-        f.streak = hit && f.streakOn === target.id ? Math.min(head.frenzy.max, f.streak + 1) : hit ? 0 : f.streak;
+        // Frenzy: every `bitesPerStep` bites in a row on the same target adds one step (up to `max` steps).
+        const per = head.frenzy.bitesPerStep ?? 1;
+        f.streak = hit && f.streakOn === target.id ? Math.min(head.frenzy.max * per, f.streak + 1) : hit ? 0 : f.streak;
+        const steps = Math.floor(f.streak / per);
         if (hit) f.streakOn = target.id;
-        interval /= 1 + f.streak * head.frenzy.step;
-        if (f.streak >= 3 && hit) emit('frenzy', { id: f.id });
+        interval /= 1 + steps * head.frenzy.step;
+        if (steps >= 3 && hit) emit('frenzy', { id: f.id });
       }
       f.attackIn = interval;
       f.lunge = 0.15;
@@ -720,7 +740,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     if (head.yank && f.yankIn <= 0) {
       const far = living().filter((o) => o !== f && enemies(f, o) && !o.isBoss)
         .map((o) => [o, Math.hypot(o.x - f.x, o.y - f.y)])
-        .filter(([o, d]) => d > head.yank.min && d <= REACH.long && canHit(f, o, d) && o.shellFor <= 0);
+        .filter(([o, d]) => d > head.yank.min && d <= REACH.long && canHit(f, o, d) && o.shellFor <= 0 && o.webHp <= 0);
       if (far.length) {
         const [o, d] = far.sort((a, b) => a[1] - b[1])[0];
         const k = (d - 22) * 4 * Math.min(1, o.stats.knockTaken * 1.3);
@@ -748,13 +768,13 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     }
     if (body.webShot && f.webIn <= 0) {
       const w = body.webShot;
-      const far = living().filter((o) => o !== f && enemies(f, o)).filter((o) => {
-        const d = Math.hypot(o.x - f.x, o.y - f.y);
-        return d >= w.min && d <= w.range && !o.hidden;
-      });
-      if (far.length) {
-        const o = far[Math.floor(random() * far.length)];
-        slow(o, w.slow, w.secs);
+      // Any enemy in range, close or far. The one it's fighting comes first.
+      const inRange = living().filter((o) => o !== f && enemies(f, o) && !o.hidden && !o.isBoss
+        && o.webHp <= 0 && o.webImmune <= 0 && o.headlessFor <= 0 && Math.hypot(o.x - f.x, o.y - f.y) <= w.range);
+      if (inRange.length) {
+        const o = inRange.find((m) => m.id === f.target) ?? inRange[Math.floor(random() * inRange.length)];
+        // Wrapped up on the spot: it can't move or attack until it bites the web to pieces.
+        Object.assign(o, { webHp: w.hp, webMax: w.hp, webFree: w.immune, vx: 0, vy: 0, ramming: false, heldFor: 0 });
         emit('web', { id: o.id, by: f.id });
         f.webIn = w.every;
       } else f.webIn = 0.5;
@@ -913,6 +933,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     }
     L.features = L.features.filter((f) => !(f.until && f.until < state.time));
     state.fires = state.fires.filter((f) => f.until > state.time);
+
   }
 
   // ---------- keeping monsters apart ----------
@@ -965,7 +986,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
   function respawn(f) {
     const r = f.stats.parts.body;
     Object.assign(f, {
-      alive: true, hp: f.maxHp, vx: 0, vy: 0, burnFor: 0, poison: [], slowFor: 0, slowK: 1, heldFor: 0, stunFor: 0,
+      alive: true, hp: f.maxHp, vx: 0, vy: 0, burnFor: 0, poison: [], slowFor: 0, slowK: 1, heldFor: 0, stunFor: 0, webHp: 0,
       hole: null, headlessFor: 0, headlessUsed: false, poked: false, streak: 0, ramming: false, route: null, hroute: null,
       lowAt: null, steerA: null, shellUsed: f.shellUsed && !r.hideInShell,
     });
