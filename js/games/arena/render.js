@@ -1,13 +1,19 @@
-// ARENA TV drawing: the Lava Pit, the monsters, hit numbers, pop pieces and the host's captions.
-import { monsterSprite, SPRITE_W, SPRITE_H, LAYOUT_CENTER } from './sprites.js';
+// Biologists Arena TV drawing (flat cartoon style): the Lava Pit, the monsters, hit numbers,
+// pop pieces and the host's captions.
+import { monsterSprite, SPRITE_W, LAYOUT_CENTER, SPRITE_GROUND } from './sprites.js';
 
 const W = 1152, H = 648;
-const S = 3;           // screen pixels per arena pixel
+const S = 3;           // screen pixels per arena unit
 const SQUASH = 0.55;   // floor seen from above at an angle
 const CX = W / 2, CY = 370;
+const K = 0.58;        // screen pixels per sprite-canvas pixel (monsters are about 160 px wide)
+const INK = '#1d1b26';
 
 const screenX = (x) => CX + x * S;
 const screenY = (y) => CY + y * S * SQUASH;
+
+// Fixed pseudo-random numbers, so decorations stay put between frames.
+const rand = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
 export function createRenderer(canvas) {
   canvas.width = W;
@@ -18,18 +24,19 @@ export function createRenderer(canvas) {
   function say(text, secs = 2.6) { caption = text; captionFor = secs; }
 
   function float(f, text, color, size = 22) {
-    floats.push({ x: screenX(f.x) + (Math.random() - 0.5) * 30, y: screenY(f.y) - 70, text, color, size, age: 0 });
+    floats.push({ x: screenX(f.x) + (Math.random() - 0.5) * 30, y: screenY(f.y) - 80, text, color, size, age: 0 });
   }
 
   // The monster bursts into rubbery chunks of itself.
   function pop(f) {
     const sprite = monsterSprite(f);
-    const n = 4, pw = SPRITE_W / n, ph = SPRITE_H / n;
+    const n = 4, pw = SPRITE_W / n, ph = SPRITE_GROUND / n;
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) {
         pieces.push({
           sprite, sx: i * pw, sy: j * ph, pw, ph,
-          x: screenX(f.x) + (i - n / 2) * pw * S, y: screenY(f.y) - (n - j) * ph * S,
+          x: screenX(f.x) + (i * pw + pw / 2 - LAYOUT_CENTER) * K,
+          y: screenY(f.y) - (SPRITE_GROUND - j * ph - ph / 2) * K,
           vx: (i - (n - 1) / 2) * 110 + (Math.random() - 0.5) * 120,
           vy: -260 - Math.random() * 220,
           spin: (Math.random() - 0.5) * 12, age: 0,
@@ -63,85 +70,139 @@ export function createRenderer(canvas) {
     }
   }
 
+  function ellipse(x, y, a, b, fill, line = 0) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, Math.max(0, a), Math.max(0, b), 0, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (line) { ctx.lineWidth = line; ctx.strokeStyle = INK; ctx.stroke(); }
+  }
+
   function lavaAndFloor(radius) {
-    ctx.fillStyle = '#b8320f';
+    ctx.fillStyle = '#d9480f';
     ctx.fillRect(0, 0, W, H);
-    // Bubbling blobs in fixed spots.
-    for (let i = 0; i < 90; i++) {
-      const x = (i * 197) % W, y = (i * 131) % H;
-      const p = (Math.sin(clock * 1.5 + i) + 1) / 2;
-      ctx.fillStyle = i % 3 ? '#e8590c' : '#ffa62b';
-      const r = Math.round(3 + p * 7) * S;
-      ctx.fillRect(x - r / 2, y - r / 4, r, r / 2);
+    // Slow dark swirls drifting through the lava.
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = '#c2410c';
+    for (let i = 0; i < 14; i++) {
+      const x = ((rand(i) * W + clock * 12 * (0.5 + rand(i + 50))) % (W + 200)) - 100, y = rand(i + 20) * H;
+      ctx.beginPath();
+      ctx.moveTo(x - 50, y);
+      ctx.quadraticCurveTo(x, y - 14, x + 50, y);
+      ctx.stroke();
+    }
+    // Bubbles that swell and pop.
+    for (let i = 0; i < 46; i++) {
+      const x = rand(i + 100) * W, y = rand(i + 200) * H;
+      const t = (clock * (0.4 + rand(i + 300) * 0.5) + rand(i + 400)) % 1;
+      ellipse(x, y, 4 + t * 16, 2 + t * 8, i % 3 ? '#ff7a1a' : '#ffa62b');
+      if (t > 0.85) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffd08a';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 22 + (t - 0.85) * 120, 11 + (t - 0.85) * 60, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
     if (radius <= 0) return;
-    const rx = (radius + 6) * S, ry = (radius + 6) * S * SQUASH;
-    const ellipse = (x, y, a, b, color) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.ellipse(x, y, a, b, 0, 0, Math.PI * 2);
-      ctx.fill();
-    };
-    ellipse(CX, CY + 24, rx + 4, ry + 4, '#2b1a17');
-    ellipse(CX, CY, rx, ry, '#ffd43b');
-    ellipse(CX, CY, rx - 6, ry - 6, '#6b5a57');
-    ellipse(CX, CY, rx * 0.72, ry * 0.72, '#75635f');
-    ellipse(CX, CY, rx * 0.35, ry * 0.35, '#806d68');
+    const rx = (radius + 6) * S, ry = (radius + 6) * S * SQUASH, depth = 26;
+    // Glowing lava edge, then the rock platform's cliff side, then its top.
+    ellipse(CX, CY + depth / 2, rx + 14, ry + 10, '#ff922b');
+    ellipse(CX, CY + depth, rx, ry, '#4a3a37', 4);
+    ctx.fillStyle = '#4a3a37';
+    ctx.fillRect(CX - rx, CY, rx * 2, depth);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = INK;
+    ctx.beginPath();
+    ctx.moveTo(CX - rx, CY); ctx.lineTo(CX - rx, CY + depth);
+    ctx.moveTo(CX + rx, CY); ctx.lineTo(CX + rx, CY + depth);
+    ctx.stroke();
+    ellipse(CX, CY, rx, ry, '#7a6763', 4);
+    ellipse(CX, CY, rx * 0.66, ry * 0.66, '#857170');
+    // Pebbles and little cracks, placed as fractions of the platform so they shrink with it.
+    ctx.lineJoin = 'round';
+    for (let i = 0; i < 26; i++) {
+      const a = rand(i + 500) * Math.PI * 2, d = 0.15 + rand(i + 600) * 0.75;
+      const x = CX + Math.cos(a) * rx * d, y = CY + Math.sin(a) * ry * d;
+      if (i % 4 === 0) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#5e4d4a';
+        ctx.beginPath();
+        ctx.moveTo(x - 16, y - 4); ctx.lineTo(x - 4, y + 3); ctx.lineTo(x + 6, y - 3); ctx.lineTo(x + 16, y + 4);
+        ctx.stroke();
+      } else ellipse(x, y, 5 + rand(i + 700) * 4, 3 + rand(i + 700) * 2, '#6b5a57');
+    }
   }
 
   function monster(f) {
     const x = screenX(f.x), y = screenY(f.y);
     const frame = f.moving && Math.floor(clock * 8 + f.maxHp) % 2 ? 1 : 0;
-    const bob = f.moving ? Math.abs(Math.sin(clock * 12 + f.maxHp)) * 5 : 0;
-    const sink = f.inLava ? 16 : 0;
-    const w = SPRITE_W * S, h = SPRITE_H * S - sink;
+    const bob = f.moving ? Math.abs(Math.sin(clock * 12 + f.maxHp)) * 5 : (Math.sin(clock * 3 + f.maxHp) + 1) * 1.2;
+    const sink = f.inLava ? 34 : 0; // sprite-canvas pixels hidden under the lava
 
+    // Shadow and the player's color ring.
+    ellipse(x, y, 40, 14, 'rgba(20, 10, 10, 0.28)');
     ctx.strokeStyle = f.color;
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.ellipse(x, y, 34, 13, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, 42, 15, 0, 0, Math.PI * 2);
     ctx.stroke();
 
     // Hiding in its shell: a green bubble.
     if (f.shellFor > 0) {
       ctx.globalAlpha = 0.3 + 0.15 * Math.sin(clock * 10);
-      ctx.fillStyle = '#69db7c';
-      ctx.beginPath();
-      ctx.ellipse(x, y - 34, 52, 52, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ellipse(x, y - 40, 62, 58, '#69db7c');
       ctx.globalAlpha = 1;
     }
 
     const look = f.headlessFor > 0 ? { ...f, head: null } : f;
+    const squash = f.flash > 0 ? 1 + f.flash * 1.2 : 1; // when hit: squish wide and short for a moment
+    const src = SPRITE_GROUND - sink;
     ctx.save();
     ctx.translate(x + f.facing * f.lunge * 90, y - bob);
-    ctx.scale(f.facing, 1);
-    if (f.flash > 0) ctx.filter = 'brightness(2.2)';
-    ctx.drawImage(monsterSprite(look, frame), 0, 0, SPRITE_W, h / S, -LAYOUT_CENTER * S, -SPRITE_H * S + 10 + sink, w, h);
+    ctx.scale(f.facing * squash, 1 / squash);
+    if (f.flash > 0) ctx.filter = 'brightness(1.8)';
+    ctx.drawImage(monsterSprite(look, frame), 0, 0, SPRITE_W, src, -LAYOUT_CENTER * K, -src * K, SPRITE_W * K, src * K);
     ctx.restore();
+
+    if (f.inLava) {
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffa62b';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 44 + Math.sin(clock * 8) * 4, 13, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
   function label(f) {
-    const x = screenX(f.x), y = screenY(f.y) - (SPRITE_H - monsterSprite(f).topRow) * S - 4;
+    const x = screenX(f.x), y = screenY(f.y) - (SPRITE_GROUND - monsterSprite(f).topRow) * K - 12;
     ctx.textAlign = 'center';
     ctx.font = 'bold 16px system-ui, sans-serif';
+    ctx.lineJoin = 'round';
     ctx.lineWidth = 4;
-    ctx.strokeStyle = '#14121a';
+    ctx.strokeStyle = INK;
     ctx.strokeText(f.name, x, y);
     ctx.fillStyle = f.color;
     ctx.fillText(f.name, x, y);
-    ctx.fillStyle = '#14121a';
-    ctx.fillRect(x - 27, y + 4, 54, 9);
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.roundRect(x - 28, y + 4, 56, 10, 5);
+    ctx.fill();
     const part = Math.max(0, f.hp / f.maxHp);
-    ctx.fillStyle = part > 0.5 ? '#51cf66' : part > 0.25 ? '#ffd43b' : '#ff6b6b';
-    ctx.fillRect(x - 25, y + 6, 50 * part, 5);
+    if (part > 0) {
+      ctx.fillStyle = part > 0.5 ? '#51cf66' : part > 0.25 ? '#ffd43b' : '#ff6b6b';
+      ctx.beginPath();
+      ctx.roundRect(x - 26, y + 6, Math.max(6, 52 * part), 6, 3);
+      ctx.fill();
+    }
   }
 
   function outlined(text, x, y, size, color) {
     ctx.textAlign = 'center';
     ctx.font = `900 ${size}px system-ui, sans-serif`;
+    ctx.lineJoin = 'round';
     ctx.lineWidth = 6;
-    ctx.strokeStyle = '#14121a';
+    ctx.strokeStyle = INK;
     ctx.strokeText(text, x, y);
     ctx.fillStyle = color;
     ctx.fillText(text, x, y);
@@ -153,7 +214,8 @@ export function createRenderer(canvas) {
     draw(state, events, dt) {
       clock += dt;
       handle(events, state.fighters);
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       lavaAndFloor(state.radius);
 
       const alive = state.fighters.filter((f) => f.alive).sort((a, b) => a.y - b.y);
@@ -166,7 +228,7 @@ export function createRenderer(canvas) {
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.spin * p.age);
-        ctx.drawImage(p.sprite, p.sx, p.sy, p.pw, p.ph, -p.pw * S / 2, -p.ph * S / 2, p.pw * S, p.ph * S);
+        ctx.drawImage(p.sprite, p.sx, p.sy, p.pw, p.ph, -p.pw * K / 2, -p.ph * K / 2, p.pw * K, p.ph * K);
         ctx.restore();
       }
 

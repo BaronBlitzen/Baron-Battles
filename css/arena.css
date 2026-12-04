@@ -14,7 +14,7 @@
 .ar-grid { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .ar-card { background: var(--card); border: 3px solid var(--c); border-radius: 18px; padding: 12px; display: grid; gap: 4px; justify-items: center; }
 .ar-card.off { opacity: .45; }
-.ar-card canvas { width: min(100%, 22vh); image-rendering: pixelated; }
+.ar-card canvas { width: min(100%, 26vh); }
 .ar-card b { font-size: 1.4rem; color: var(--c); }
 .ar-card small { color: var(--muted); font-size: .95rem; }
 .ar-tag { font-weight: 800; background: var(--bg2); border-radius: 999px; padding: 4px 12px; }
@@ -30,7 +30,7 @@
 .arp-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; gap: 8px; padding: 12px 14px; background: var(--card); border-bottom: 1px solid var(--line); font-weight: 800; }
 .arp-timer { font-variant-numeric: tabular-nums; color: var(--accent); }
 .arp-body { padding: 14px 14px 40px; display: grid; gap: 12px; }
-.arp-pic { width: 84px; image-rendering: pixelated; }
+.arp-pic { width: 96px; }
 .arp-wait { display: grid; gap: 14px; justify-items: center; text-align: center; padding-top: 3vh; }
 .arp-wait .arp-pic { width: 180px; }
 .arp-form { display: grid; gap: 10px; width: 100%; }

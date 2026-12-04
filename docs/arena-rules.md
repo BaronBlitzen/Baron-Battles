@@ -347,8 +347,14 @@ Every map works with every mode. Each lists its features, then its layout per mo
 
 ## Art
 
-- **Side view**, pixel art, monsters face right. Each monster is a head, a body and legs drawn separately.
-- **Attach points:** each **body** marks a "neck spot" (where the head goes) and a "hip spot" (where the legs go).
+- **Flat cartoon style** (chosen Dec 2026, replacing pixel art): bold dark outlines, flat colors, no image
+  files. Every part is a few shapes drawn in code (`sprites.js`); maps use the same look (rock platform with
+  a cliff edge over bubbling lava; Desert, Arctic, Forest and Island were sketched the same way).
+- **Side view**, monsters face right. Each monster is a head, a body and legs drawn separately.
+- Motion: legs have 2 walking frames, monsters bob while walking and breathe while standing, squash and flash
+  white when hit, and burst into pieces when knocked out.
+- **Attach points:** for now every body shares one neck spot and one hip spot (good enough for the first four
+  animals). Later, as planned: each **body** marks a "neck spot" (where the head goes) and a "hip spot" (where the legs go).
   Heads and legs mark which of their own pixels plug in. So Shark, Turtle and Walrus bodies have the head
   **in front**, Chicken has it **on top**, and Snake "legs" let the body lie along the ground.
 - Before building, a **preview page** shows every head/body/legs combination so the user can check nothing looks broken.

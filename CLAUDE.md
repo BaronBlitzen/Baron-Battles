@@ -113,7 +113,7 @@ vote (map + mode) → creature making (random parts, merging, 2 storage slots) �
 points with achievements. 5 modes (Brawl, King of the Hill, Race, Boss Fight, Team Battle), 5 maps, 12 animals.
 **Build step 1 is done** (new flow: vote, draft, build, points and achievements; Brawl on Lava; Shark, Turtle,
 Chicken, Goat on the new stat system). Next: step 2 of the build order at the end of the rules doc. In the game menu (minPlayers is 2 for testing;
-designed for 4–8). Code: `data.js` (balance numbers), `sprites.js` (head/body/legs pixel parts),
+designed for 4–8). Code: `data.js` (balance numbers), `sprites.js` (head/body/legs as flat cartoon canvas shapes, not pixel art),
 `stats.js` (parts → real numbers and phone bars), `parts.js` (draft, building, merging, points),
 `battle.js` (DOM-free simulation, safe to run thousands of times for balance), `render.js` (TV canvas),
 `host.js`, `controller.js`, `ui.js`, `css/arena.css`. TV-only test battle:
