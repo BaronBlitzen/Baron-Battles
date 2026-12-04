@@ -111,18 +111,21 @@ Monster game-show party game, folder `js/games/arena/` (id `arena`). Rules: `doc
 (source of truth). **Redesigned Dec 2026:** no store, money, betting or cheer; each round is
 vote (map + mode) → creature making (random parts, merging, 2 storage slots) → hands-off battle, scored in
 points with achievements. 5 modes (Brawl, King of the Hill, Race, Boss Fight, Team Battle), 5 maps, 12 animals.
-**Build step 1 is done** (new flow: vote, draft, build, points and achievements; Brawl on Lava; Shark, Turtle,
-Chicken, Goat on the new stat system). Next: step 2 of the build order at the end of the rules doc. In the game menu (minPlayers is 2 for testing;
+**Build steps 1–4 are all done** (Dec 2026): the full flow, all 12 animals with their specials, all 5 modes
+and all 5 maps. What's left is tuning numbers after real play. In the game menu (minPlayers is 2 for testing;
 designed for 4–8). Code: `data.js` (balance numbers), `sprites.js` (head/body/legs as flat cartoon canvas shapes, not pixel art),
-`stats.js` (parts → real numbers and phone bars), `parts.js` (draft, building, merging, points),
-`battle.js` (DOM-free simulation, safe to run thousands of times for balance), `render.js` (TV canvas),
-`host.js`, `controller.js`, `ui.js`, `css/arena.css`. TV-only test battle:
-`docs/arena-battle-test.html`. Creature preview (all 12 animals and every combination):
-`docs/arena-creatures.html`. All 12 animals are drawn in `sprites.js`, but only the 4 in `data.js` are in the game.
+`stats.js` (parts → real numbers and phone bars), `parts.js` (draft, building, merging, points, `makeBoss`),
+`maps.js` (DOM-free map layouts per map+mode: terrain features, hill, mesa, race track and shortcuts; `terrain(L, x, y)`),
+`battle.js` (DOM-free simulation of every mode, safe to run thousands of times for balance), `render.js` (TV canvas;
+`drawBoss`/`paintBoss` draw the boss), `host.js`, `controller.js`, `ui.js`, `css/arena.css`. TV-only test battle
+with map/mode pickers: `docs/arena-battle-test.html`. Creature preview (all 12 animals and every combination):
+`docs/arena-creatures.html`. Boss concept: `docs/arena-boss-concept.html`.
 Use `paintPicture(canvas, monster)` for cards and phones (it crops to the drawing).
+Testing tip: the Browser pane is often hidden, which pauses `requestAnimationFrame`; drive `createBattle().step()` and
+`createRenderer().draw()` by hand from the console instead.
 
 **Zoologists Test** (id `arena-test`, folder `js/games/arena-test/`) is a test menu in the game picker:
-- **Free for all:** pick the parts and levels of 6 monsters on the laptop and watch them fight. No phones needed.
+- **Free for all:** pick the map, mode, parts and levels of 6 monsters on the laptop and watch them fight. No phones needed.
 - **Duel:** exactly 2 phones, 2 monsters each, playing the full game as 4 "seats".
 
 How Duel works:
@@ -130,4 +133,4 @@ How Duel works:
   `times`.
 - Phone state gives each monster an `owner`. Phone inputs carry `seat`, and the phone shows tabs to switch
   monsters.
-- Duel gives more time: building is 60 s (30 s normally), and naming and draft picks are doubled. A player's monsters share a `team` (for Team Battle, once it's built).
+- Duel gives more time: building is 60 s (30 s normally), and naming and draft picks are doubled. A player's monsters share a `team`, so in Team Battle they are always on the same side.

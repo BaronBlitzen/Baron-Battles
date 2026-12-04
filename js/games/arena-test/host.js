@@ -3,7 +3,8 @@
 // - Duel: exactly 2 phones, 2 monsters each. Runs the full Biologists Arena game as if there were
 //   4 players; a player's 2 monsters always share a team (for Team Battle, once it's built).
 import { escapeHtml } from '../../supabase.js';
-import { ANIMALS, ANIMAL_IDS, SLOTS, PARTS, MAX_LEVEL, ACHIEVEMENTS, MONSTER_NAMES } from '../arena/data.js';
+import { ANIMALS, ANIMAL_IDS, SLOTS, PARTS, MAX_LEVEL, ACHIEVEMENTS, MONSTER_NAMES, MAPS, MODES } from '../arena/data.js';
+import { makeBoss } from '../arena/parts.js';
 import { paintPicture } from '../arena/sprites.js';
 import { createBattle } from '../arena/battle.js';
 import { createRenderer } from '../arena/render.js';
@@ -21,10 +22,11 @@ export function start({ container, players, setPhoneState, onExit }) {
   let online = null;      // last online set, handed to the Duel
   let frameId = 0;        // Free for all animation loop
   let monsters = [], battle = null, renderer = null, running = false, shown = false;
+  let ffaMap = 'lava', ffaMode = 'brawl';
 
   const shell = (body) => {
     container.innerHTML = `<div class="ar"><div class="ar-hud"><div class="ar-title">🧪 Zoologists Test</div>
-      <div class="ar-round">${mode === 'ffa' ? 'Free for all · 🌋 Lava · 💥 Brawl' : 'Pick a test'}</div><div class="ar-timer"></div></div>
+      <div class="ar-round">${mode === 'ffa' ? 'Free for all' : 'Pick a test'}</div><div class="ar-timer"></div></div>
       <div class="ar-stage">${body}</div></div>`;
   };
 
@@ -65,6 +67,8 @@ export function start({ container, players, setPhoneState, onExit }) {
       <div class="zt-bar">
         <button class="big-btn" data-act="fight">Fight!</button>
         <button class="big-btn ghost" data-act="random">🎲 Random monsters</button>
+        <label>Map <select data-act="map">${Object.entries(MAPS).map(([id, m]) => `<option value="${id}" ${id === ffaMap ? 'selected' : ''}>${m.icon} ${m.name}</option>`).join('')}</select></label>
+        <label>Mode <select data-act="mode">${Object.entries(MODES).map(([id, m]) => `<option value="${id}" ${id === ffaMode ? 'selected' : ''}>${m.icon} ${m.name}</option>`).join('')}</select></label>
         <label>Speed <select data-act="speed"><option value="1">Normal</option><option value="2">2×</option><option value="4">4×</option></select></label>
         <span class="zt-results"></span>
         <button class="big-btn ghost" data-act="back">Back</button>
@@ -107,7 +111,9 @@ export function start({ container, players, setPhoneState, onExit }) {
 
   // A fresh fight that hasn't started yet (it still shows the monsters standing on the platform).
   function newBattle() {
-    battle = createBattle(monsters);
+    // Team Battle: odd and even monsters make the two teams.
+    const fighters = monsters.map((m, i) => ({ ...m, team: ffaMode === 'team' ? (i % 2 ? 'beaker' : 'petri') : m.id }));
+    battle = createBattle(fighters, { map: ffaMap, mode: ffaMode, boss: ffaMode === 'boss' ? makeBoss() : null });
     running = false;
     shown = false;
     renderer.reset();
@@ -125,6 +131,11 @@ export function start({ container, players, setPhoneState, onExit }) {
 
   function onChange(e) {
     const el = e.target;
+    if (mode === 'ffa' && (el.dataset.act === 'map' || el.dataset.act === 'mode')) {
+      if (el.dataset.act === 'map') ffaMap = el.value; else ffaMode = el.value;
+      newBattle();
+      return;
+    }
     if (mode !== 'ffa' || el.dataset.m === undefined) return;
     const m = monsters[el.dataset.m];
     if (el.dataset.slot) {

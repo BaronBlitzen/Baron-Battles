@@ -1,6 +1,6 @@
 // Biologists Arena – phone side: name your monster, vote, draft parts, build, then watch.
 import { escapeHtml } from '../../supabase.js';
-import { ANIMALS, SLOTS, PARTS, MAPS, MODES, MONSTER_NAMES, MAX_LEVEL, LABELS } from './data.js';
+import { ANIMALS, SLOTS, PARTS, MAPS, MODES, MONSTER_NAMES, MAX_LEVEL, LABELS, TEAMS } from './data.js';
 import { paintPicture } from './sprites.js';
 import { monsterStats, statBars } from './stats.js';
 import { loadStyles, SLOT_NAMES } from './ui.js';
@@ -147,11 +147,14 @@ export function mount({ container, me, sendInput: send }) {
     if (phase === 'build') return buildView();
     if (phase === 'reveal' || phase === 'battle') {
       const where = state.map ? `${MAPS[state.map].icon} ${MAPS[state.map].name} · ${MODES[state.mode].icon} ${MODES[state.mode].name}` : '';
-      return `<div class="arp-wait">${picture(monsterOf(mine))}<h2>${escapeHtml(mine.name)}</h2><p class="muted">${where}. Watch the TV!</p></div>${bars(mine)}`;
+      const team = mine.team ? `<p class="arp-team" style="color:${TEAMS[mine.team].color}">You're on ${TEAMS[mine.team].icon} ${TEAMS[mine.team].name}!</p>` : '';
+      return `<div class="arp-wait">${picture(monsterOf(mine))}<h2>${escapeHtml(mine.name)}</h2>${team}
+        <p class="muted">${where}. ${MODES[state.mode]?.text ?? ''} Watch the TV!</p></div>${bars(mine)}`;
     }
     if (phase === 'results' && mine.result) {
       const lines = mine.result.lines.map((l) => `<li>${l.icon} ${l.name} <b>+${l.points}</b></li>`).join('');
-      return `${waiting(`Place ${mine.result.place}: +${mine.result.total} points`, `${state.final ? 'Final round: doubled! ' : ''}Total: ${mine.points}`)}
+      const title = state.mode === 'team' ? (mine.result.won ? 'Your team won!' : 'Your team lost') : `Place ${mine.result.place}`;
+      return `${waiting(`${title}: +${mine.result.total} points`, `${state.final ? 'Final round: doubled! ' : ''}Total: ${mine.points}`)}
         ${lines ? `<ul class="arp-lines">${lines}</ul>` : ''}`;
     }
     return waiting(mine.rank === 1 ? '🏆 You win!' : `You finished #${mine.rank}`, `${mine.points} points. Look at the TV.`);

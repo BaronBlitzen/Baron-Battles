@@ -3,8 +3,8 @@
 **⚠ means it is a suggestion that has not been approved.** Approve or change it before building.
 Everything without ⚠ is decided.
 
-**Status:** the design below is complete. **Build step 1 is done**: voting, the draft, building, points and
-achievements, with Brawl on Lava and Shark, Turtle, Chicken and Goat. See the build order at the end.
+**Status:** the design below is complete and **all 4 build steps are done** (Dec 2026): all 12 animals, all
+5 modes and all 5 maps. Next is tuning numbers after real games. See the build order at the end.
 
 ## The game in one paragraph
 
@@ -361,8 +361,9 @@ Every map works with every mode. Each lists its features, then its layout per mo
   Walrus sit low, Snake has almost none so the body lies along the ground, and Dragon and Phoenix wings hover.
   Wings draw the far wing behind the body and the near wing in front.
 - **Preview page:** `docs/arena-creatures.html` shows all 12 animals walking, random mixes with levels, and
-  every head on every body and every body on every pair of legs. All 12 are drawn (Dec 2026); the 8 new ones
-  are drawings only until build step 2 adds their stats and abilities.
+  every head on every body and every body on every pair of legs.
+- **The boss:** `docs/arena-boss-concept.html` shows random bosses: four monsters fused into a cross around a
+  lumpy middle (left and right face outwards, one behind, one in front). A broken body turns grey and loses its head.
 - Mythic part cards have a purple outline. Higher-level parts are drawn bigger.
 
 ## Ideas for later (not part of the first version)
@@ -378,6 +379,32 @@ Build in steps; the user tries each one before the next.
 1. ✅ **New game flow on one map:** remove store, money, betting and cheer; add voting, creature making
    (parts, merging, storage, Mythic, catch-up), points and achievements, and the new stats. Brawl on Lava,
    with the current 4 animals moved to the new stat system.
-2. **All 12 animals:** their parts, specials, labels and sprites, with the new attach points (preview page first).
-3. **The other modes:** King of the Hill, Race, Team Battle, then Boss Fight (boss concept page first).
-4. **The other maps:** Desert, Arctic, Forest, Island, plus the full Lava features.
+2. ✅ **All 12 animals:** their parts, specials, labels and sprites, with the new attach points (preview page first).
+3. ✅ **The other modes:** King of the Hill, Race, Team Battle, then Boss Fight (boss concept page first).
+4. ✅ **The other maps:** Desert, Arctic, Forest, Island, plus the full Lava features.
+
+### Choices made while building (⚠ change any of these if they feel wrong in play)
+
+Numbers live in `js/games/arena/data.js` (`PARTS`, `EFFECTS`, `HILL`, `RACE`, `BOSS`) and `battle.js` (gusts, eruptions, tide).
+- ⚠ **Effects:** burning 4 damage/s for 3 s; lava 22/s; fall 18 damage; heat 0.8/s and cold 0.6/s; Desert gust
+  every 9–12 s (1.5 s warning, 2.5 s of wind); Lava eruption every 13–17 s (3–4 blobs, 14 damage, puddle 5 s);
+  Island tide every 20 s (islands shrink to 72% for about 5 s); a coconut does 12.
+- ⚠ **Moving:** in water without Swimming, 45% speed (Walrus head 80%); shallows 70%; snowdrifts 50%; logs 40%;
+  stepping stones 50% (Leaping 120%). Thin ice cracks under monsters with Weight 4 or more. On ice, knockback slides
+  about 3× farther.
+- ⚠ **Abilities:** Yank every 4 s; Flame Breath every 5 s, 7 damage plus burning; Web Shot every 5 s; Claw Swipe every
+  3 s, 6 damage; Antler Guard 3 damage back; Snake poison 3/s for 4 s, up to 4 stacks; Spider venom 2.5/s for 3 s and
+  70% speed for 2 s; Phoenix Rebirth burst 14 damage; Fire Trail 5/s; Belly Flop 7 damage. A monster up a tree hits
+  50% harder when it drops on someone (once every 4 s).
+- ⚠ **Race:** a loop of 24 checkpoints, about 60–75 s for the winner. Shortcuts per map: Lava – the lava stream
+  (Fireproof, Flying, Leaping); Desert – over the rock wall (Climbing) and the sinkhole field (Leaping, Flying);
+  Arctic – across the thin ice (Flying, Swimming, or Weight under 3) and over the ice cliff (Climbing); Forest – down
+  the stream (Swimming, Flying) and over the log pile (Leaping, Flying); Island – straight across the sea (Swimming,
+  Flying). Flying does **not** go over rock walls or cliffs. Shortcut is +1 once per race.
+- ⚠ **Boss:** each body's health = its body part's health × 0.36 × number of players; heads bite for 1.3× damage;
+  speed = 75% of its legs' average. Stomp every 8 s. On Island the stomp is a bigger wave. The boss beats about half
+  the groups in 75 s.
+- ⚠ **King of the Hill:** off the hill, monsters only swipe at whoever is in reach. On the Lava hill, monsters that
+  aren't Fireproof or Flying use the stepping stones; on the Desert mesa, the ramps (Climbing and Flying go straight up).
+  Being shoved off the mesa top is a fall.
+- ⚠ **Team Battle:** the Lab Specimen is grey and built from 3 random parts.

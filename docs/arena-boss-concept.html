@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biologists Arena: Boss concept</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: #14111f; color: #f4f1ff; font-family: system-ui, sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; }
+  p { color: #a69cc4; margin: 0 0 14px; max-width: 70ch; }
+  .bar { display: flex; gap: 10px; margin: 10px 0 18px; }
+  button { font: inherit; color: inherit; background: #241e38; border: 1px solid #3a3155; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button.go { background: #ffb703; color: #1b1300; font-weight: 800; border: 0; }
+  #bosses { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
+  .card { background: #1e1930; border: 2px solid #3a3155; border-radius: 14px; padding: 12px; display: grid; gap: 6px; justify-items: center; }
+  .card canvas { width: 100%; max-width: 420px; }
+  .card small { color: #a69cc4; text-align: center; }
+  ul { color: #cfc6ec; line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+  <h1>👹 The Experiment (Boss Fight concept)</h1>
+  <p>The Head Biologist's latest experiment: 4 monsters fused into a cross around a lumpy middle. Each of the 4
+    heads, bodies and legs is a random animal. The right and left monsters face outwards, the back one stands behind
+    and the front one in front. When a body breaks, that monster turns grey, its head is gone (limp) and it gets 💫.</p>
+  <ul>
+    <li>Each head bites the nearest monster on its side (right, front, left, back) and keeps its abilities (Flame Breath, Lock Jaw, Yank, Venom…).</li>
+    <li>4 bodies = 4 health bars at the top of the TV. A hit damages the body nearest the attacker.</li>
+    <li>Speed is the average of its 4 legs; each broken body slows it down. It stomps every 8 seconds.</li>
+  </ul>
+  <div class="bar">
+    <button class="go" id="again">🎲 New bosses</button>
+    <button id="broken">Show with 2 broken bodies</button>
+  </div>
+  <div id="bosses"></div>
+</main>
+<script type="module">
+  import { ANIMALS } from '../js/games/arena/data.js';
+  import { makeBoss } from '../js/games/arena/parts.js';
+  import { paintBoss } from '../js/games/arena/render.js';
+
+  let showBroken = false;
+  const sides = ['Right', 'Front', 'Left', 'Back'];
+  function draw() {
+    const box = document.getElementById('bosses');
+    box.innerHTML = '';
+    for (let i = 0; i < 6; i++) {
+      const boss = makeBoss();
+      const card = document.createElement('div');
+      card.className = 'card';
+      const canvas = document.createElement('canvas');
+      paintBoss(canvas, boss.segments, showBroken ? [false, true, false, true] : [false, false, false, false]);
+      const info = document.createElement('small');
+      info.innerHTML = boss.segments.map((s, k) =>
+        `${sides[k]}: ${ANIMALS[s.head].icon} head · ${ANIMALS[s.body].icon} body · ${ANIMALS[s.legs].icon} legs`).join('<br>');
+      card.append(canvas, info);
+      box.append(card);
+    }
+  }
+  document.getElementById('again').onclick = draw;
+  document.getElementById('broken').onclick = (e) => {
+    showBroken = !showBroken;
+    e.target.textContent = showBroken ? 'Show unbroken' : 'Show with 2 broken bodies';
+    draw();
+  };
+  draw();
+</script>
+</body>
+</html>

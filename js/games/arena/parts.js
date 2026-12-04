@@ -3,7 +3,7 @@
 // these and is the only referee.
 import {
   ANIMALS, ANIMAL_IDS, SLOTS, MAX_LEVEL, STORAGE_SLOTS, MYTHIC_WEIGHT, PACK_SIZE,
-  PLACE_POINTS, ACHIEVEMENTS, FINAL_MULTIPLIER,
+  PLACE_POINTS, ACHIEVEMENTS, FINAL_MULTIPLIER, TEAM_WIN_POINTS,
 } from './data.js';
 
 const any = (list, random) => list[Math.floor(random() * list.length)];
@@ -38,6 +38,11 @@ export function newOwner(random = Math.random) {
 
 export const equipped = (owner, slot) => ({ slot, animal: owner.parts[slot], level: owner.levels[slot] });
 export const monsterOf = (owner) => ({ ...owner.parts, levels: { ...owner.levels } });
+
+// Boss Fight: the Head Biologist's experiment, 4 random heads, bodies and legs (right, front, left, back).
+export const makeBoss = (random = Math.random) => ({
+  segments: [0, 1, 2, 3].map(() => Object.fromEntries(SLOTS.map((s) => [s, randomAnimal(random)]))),
+});
 
 // ---------- the draft ----------
 export const newPack = (random = Math.random) => Array.from({ length: PACK_SIZE }, () => randomPart(random));
@@ -147,10 +152,15 @@ export function move(owner, from, to) {
 
 // ---------- points ----------
 // The points one battle result is worth: place points plus achievements, doubled in the final round.
-export function scoreResult(result, final) {
+// Team Battle has no places: everyone on the winning team gets TEAM_WIN_POINTS.
+export function scoreResult(result, final, mode = 'brawl') {
   const lines = [];
-  const place = PLACE_POINTS[result.place - 1] ?? 0;
-  if (place) lines.push({ icon: ['🥇', '🥈', '🥉'][result.place - 1], name: `${['1st', '2nd', '3rd'][result.place - 1]} place`, points: place });
+  if (mode === 'team') {
+    if (result.won) lines.push({ icon: '🏆', name: 'Team win', points: TEAM_WIN_POINTS });
+  } else {
+    const place = PLACE_POINTS[result.place - 1] ?? 0;
+    if (place) lines.push({ icon: ['🥇', '🥈', '🥉'][result.place - 1], name: `${['1st', '2nd', '3rd'][result.place - 1]} place`, points: place });
+  }
   for (const [id, count] of Object.entries(result.achievements)) {
     const a = ACHIEVEMENTS[id];
     if (a) lines.push({ icon: a.icon, name: count > 1 ? `${a.name} ×${count}` : a.name, points: a.points * count });

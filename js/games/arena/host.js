@@ -3,10 +3,10 @@
 // Flow: setup → (vote → draft → build → reveal → battle → results) × 5 → over.
 // Round 1 has no draft or build: everyone starts with a random head, body and legs.
 import { escapeHtml } from '../../supabase.js';
-import { TIMES, ROUNDS, MONSTER_NAMES, MAPS, MODES, FINAL_MULTIPLIER, ACHIEVEMENTS } from './data.js';
+import { TIMES, ROUNDS, MONSTER_NAMES, MAPS, MODES, FINAL_MULTIPLIER, ACHIEVEMENTS, TEAMS, SLOTS } from './data.js';
 import * as P from './parts.js';
 import { createBattle } from './battle.js';
-import { createRenderer } from './render.js';
+import { createRenderer, paintBoss } from './render.js';
 import { paintPicture } from './sprites.js';
 import { loadStyles, partsLine } from './ui.js';
 
@@ -30,6 +30,7 @@ export function start({ container, players, setPhoneState, onExit, seats = null,
   let options = null, map = null, mode = null;
   let draftOrder = [], pickNo = 0, seatOrder = [];
   let battle = null, renderer = null, results = null, over = null;
+  let boss = null, specimen = null; // Boss Fight's boss; Team Battle's Lab Specimen (odd number of monsters)
   let frameId = 0, overDelay = null;
   const final = () => round === ROUNDS;
 
@@ -52,6 +53,7 @@ export function start({ container, players, setPhoneState, onExit, seats = null,
         owner: o.playerId, name: o.name, color: o.color, parts: o.parts, levels: o.levels, storage: o.storage,
         tray: o.tray, pack: phase === 'draft' ? o.pack : null, picked: o.picked, bonus: o.bonus,
         ready: o.ready, vote: o.vote, points: o.points, result: o.result, rank: o.rank ?? null,
+        team: mode === 'team' && ['reveal', 'battle', 'results'].includes(phase) ? o.teamNow : null,
       }])),
     });
   }
@@ -98,8 +100,7 @@ export function start({ container, players, setPhoneState, onExit, seats = null,
     if (phase === 'setup') {
       screen('Name your monster', 'Everyone starts with a random head, body and legs. Type a name on your phone, then tap Ready.', grid(readyTag));
     } else if (phase === 'vote') {
-      const only = options.map.length === 1 && options.mode.length === 1;
-      screen('Vote!', only ? 'Only one map and mode are built so far. Tap them on your phone.' : 'Pick a map and a game mode on your phone.',
+      screen('Vote!', 'Pick a map and a game mode on your phone.',
         `<div class="ar-votes">${voteColumn('map', MAPS)}${voteColumn('mode', MODES)}</div>${grid(readyTag, { hidden: true })}`);
     } else if (phase === 'draft') {
       const order = draftOrder.map((o) => `<span style="color:${o.color}">${escapeHtml(o.player)}</span>`).join(' → ');
@@ -108,17 +109,39 @@ export function start({ container, players, setPhoneState, onExit, seats = null,
     } else if (phase === 'build') {
       screen('Build your monster', 'Equip, merge and store parts on your phone. Monsters stay secret until the reveal!', grid(readyTag, { hidden: true }));
     } else if (phase === 'reveal') {
-      screen(where(), MODES[mode].text, grid(() => ''));
+      let body = grid(() => '');
+      if (mode === 'team') {
+        const side = (id) => {
+          const mine = list().filter((o) => o.teamNow === id);
+          const extra = specimen?.team === id ? `<div class="ar-card" style="--c:${specimen.color}"><canvas data-specimen></canvas>
+            <b>${specimen.name}</b><small>Fights for ${TEAMS[id].name}, scores for no one</small></div>` : '';
+          return `<div class="ar-team" style="--t:${TEAMS[id].color}"><h3>${TEAMS[id].icon} ${TEAMS[id].name}</h3>
+            <div class="ar-grid">${mine.map((o) => card(o)).join('')}${extra}</div></div>`;
+        };
+        body = `<div class="ar-teams">${side('petri')}${side('beaker')}</div>`;
+      } else if (mode === 'boss') {
+        body = `<div class="ar-boss"><canvas data-boss></canvas><small>The Head Biologist's latest experiment: 4 heads, 4 bodies (health bars), 4 legs.</small></div>${body}`;
+      }
+      screen(where(), MODES[mode].text, body);
+      const bossCanvas = stage.querySelector('[data-boss]');
+      if (bossCanvas) paintBoss(bossCanvas, boss.segments);
+      const specCanvas = stage.querySelector('[data-specimen]');
+      if (specCanvas) paintPicture(specCanvas, specimen);
     } else if (phase === 'results') {
       const rows = results.map((r) => {
         const o = owners.get(r.id);
         const icons = o.result.lines.map((l) => `<span title="${l.name}">${l.icon}</span>`).join(' ');
-        return `<tr><td>${r.place}</td><td style="color:${o.color}">${escapeHtml(o.name)}</td><td class="ar-icons">${icons || '–'}</td>
-          <td>+${o.result.total}</td><td><b>${o.points}</b></td></tr>`;
+        const place = mode === 'team' ? (r.won ? '🏆' : '–') : r.place;
+        const team = mode === 'team' ? `${TEAMS[r.team]?.icon ?? ''} ` : '';
+        return `<tr><td>${place}</td><td style="color:${o.color}">${team}${escapeHtml(o.name)}</td><td>${escapeHtml(r.score ?? '')}</td>
+          <td class="ar-icons">${icons || '–'}</td><td>+${o.result.total}</td><td><b>${o.points}</b></td></tr>`;
       }).join('');
-      screen(`${escapeHtml(owners.get(results[0].id).name)} wins round ${round}!`, final() ? `Final round: points ×${FINAL_MULTIPLIER}!` : '',
-        `<table class="ar-table"><tr><th>Place</th><th>Monster</th><th>Earned</th><th>Round</th><th>Total</th></tr>${rows}</table>
-         <p class="ar-legend">${Object.values(ACHIEVEMENTS).map((a) => `${a.icon} ${a.name}`).join(' · ')}</p>
+      const winTeam = mode === 'team' ? results.find((r) => r.won)?.team : null;
+      const headline = winTeam ? `${TEAMS[winTeam].icon} ${TEAMS[winTeam].name} wins round ${round}!`
+        : `${escapeHtml(owners.get(results[0].id).name)} wins round ${round}!`;
+      screen(headline, final() ? `Final round: points ×${FINAL_MULTIPLIER}!` : '',
+        `<table class="ar-table"><tr><th>Place</th><th>Monster</th><th>Score</th><th>Earned</th><th>Round</th><th>Total</th></tr>${rows}</table>
+         <p class="ar-legend">${MODES[mode].achievements.map((id) => `${ACHIEVEMENTS[id].icon} ${ACHIEVEMENTS[id].name}`).join(' · ')}${mode === 'team' ? ' · 🏆 Team win +3' : ''}</p>
          <button class="big-btn" data-act="next">${final() ? 'Final scores' : 'Next round'}</button>`);
     } else if (phase === 'over') {
       const champs = over.filter((o) => o.rank === 1);
@@ -149,6 +172,7 @@ export function start({ container, players, setPhoneState, onExit, seats = null,
     if (next === 'vote') openVote();
     if (next === 'draft') openDraft();
     if (next === 'build') openBuild();
+    if (next === 'reveal') prepareBattle();
     if (next === 'battle') startBattle();
     else render();
     tick();
@@ -196,11 +220,35 @@ export function start({ container, players, setPhoneState, onExit, seats = null,
     for (const o of owners.values()) { o.tray = []; o.bonus = null; }
   }
 
+  // Before the reveal: pick teams (and maybe a Lab Specimen) or build the boss.
+  function prepareBattle() {
+    boss = mode === 'boss' ? P.makeBoss() : null;
+    specimen = null;
+    if (mode !== 'team') return;
+    const ids = Object.keys(TEAMS);
+    const groups = [...new Set(list().map((o) => o.team))];
+    if (seats && groups.length === 2) {
+      // Zoologists Test Duel: each player's monsters are always on the same team.
+      for (const o of list()) o.teamNow = ids[groups.indexOf(o.team)];
+    } else {
+      // Split by the scoreboard so it's fair: 1st and 4th vs 2nd and 3rd, and so on (round 1: random).
+      const order = round === 1 ? shuffle(list()) : P.scoreboard(list(), seatOrder);
+      order.forEach((o, i) => { o.teamNow = ids[[0, 1, 1, 0][i % 4]]; });
+    }
+    const count = (id) => list().filter((o) => o.teamNow === id).length;
+    if (count(ids[0]) !== count(ids[1])) {
+      const team = count(ids[0]) < count(ids[1]) ? ids[0] : ids[1];
+      const any = () => P.randomAnimal();
+      specimen = { id: 'specimen', name: 'Lab Specimen', color: '#ced4da', team, ...Object.fromEntries(SLOTS.map((s) => [s, any()])), levels: { head: 1, body: 1, legs: 1 } };
+    }
+  }
+
   function startBattle() {
-    const monsters = list().map((o) => ({ id: o.id, name: o.name, color: o.color, team: o.team, ...P.monsterOf(o) }));
+    const monsters = list().map((o) => ({ id: o.id, name: o.name, color: o.color, team: mode === 'team' ? o.teamNow : o.team, ...P.monsterOf(o) }));
+    if (specimen) monsters.push(specimen);
     const top = Math.max(...list().map((o) => o.points));
     const leaders = top > 0 ? list().filter((o) => o.points === top).map((o) => o.id) : [];
-    battle = createBattle(monsters, { leaders });
+    battle = createBattle(monsters, { leaders, map, mode, boss });
     stage.innerHTML = '<div class="ar-fight"><canvas></canvas></div>';
     renderer = createRenderer(stage.querySelector('canvas'));
     renderer.say(final() ? 'THE FINAL FIGHT! Double points!' : 'FIGHT!', 1.8);
@@ -224,10 +272,10 @@ export function start({ container, players, setPhoneState, onExit, seats = null,
 
   function finishBattle() {
     cancelAnimationFrame(frameId);
-    results = battle.results();
+    results = battle.results().filter((r) => owners.has(r.id)); // the Lab Specimen scores for no one
     for (const r of results) {
       const o = owners.get(r.id);
-      o.result = { place: r.place, ...P.scoreResult(r, final()) };
+      o.result = { place: r.place, won: r.won, ...P.scoreResult(r, final(), mode) };
       o.points += o.result.total;
       o.knockouts += r.knockouts;
     }
