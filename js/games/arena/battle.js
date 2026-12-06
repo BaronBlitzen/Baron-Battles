@@ -35,7 +35,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     return {
       ...m, stats, x, y, vx: 0, vy: 0, hp: stats.health, maxHp: stats.health, alive: true,
       facing: x > 0 ? -1 : 1, moving: false, side: random() < 0.5 ? 1 : -1, steerA: null, steerIn: 0,
-      flying: stats.labels.has('flying'), ground: 'floor', inLava: false, inWater: false, up: false, hidden: false, onHill: false,
+      flying: stats.labels.has('flying'), ground: 'floor', inLava: false, inWater: false, wading: false, home: false, up: false, hidden: false, onHill: false,
       target: null, rethink: 0, lastGoal: null,
       attackIn: R(0.6, 1.2), holdIn: R(1, 2), kickIn: R(1.5, 2.5), ramIn: R(2, 4), yankIn: R(1.5, 3), flameIn: R(2, 4),
       webIn: R(2, 4), clawIn: R(1, 3), trailIn: 0, dropIn: 0,
@@ -196,14 +196,15 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
       return true;
     }
     const zig = victim.stats.parts.legs.zigzag;
-    const dodge = victim.stats.dodge + (zig && victim.moving ? zig.dodge : 0);
+    const dodge = victim.stats.dodge + (zig && victim.moving ? zig.dodge : 0) + (victim.home ? EFFECTS.home.dodge : 0);
     if (dodge && victim.heldFor <= 0 && victim.shellFor <= 0 && victim.stunFor <= 0 && victim.webHp <= 0 && random() < dodge) {
       emit('dodge', { id: victim.id });
       return false;
     }
     if (dmg > 0) {
       const body = victim.stats.parts.body;
-      const raw = dmg * (0.8 + random() * 0.4) * (attacker.isBoss ? 1 : dropBonus(attacker));
+      const liquid = attacker.wading ? EFFECTS.wadeDamage : attacker.home ? EFFECTS.home.damage : 1;
+      const raw = dmg * (0.8 + random() * 0.4) * (attacker.isBoss ? 1 : dropBonus(attacker) * liquid);
       // Piercing heads ignore armor (a minus armor still counts).
       const pierce = Boolean(head?.pierce);
       const armor = pierce ? Math.min(0, victim.stats.armor) : victim.stats.armor;
@@ -328,10 +329,19 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
   function steer(f, gx, gy, dist) {
     const a0 = Math.atan2(gy - f.y, gx - f.x);
     const looks = [Math.min(12, dist), Math.min(26, dist)];
-    const ok = (a) => looks.every((d) => {
+    const ok = (a, dry = false) => looks.every((d) => {
       const x = f.x + Math.cos(a) * d, y = f.y + Math.sin(a) * d;
-      return !danger(terrain(L, x, y), f.stats.labels) && !blockedAt(f, x, y, true);
+      const t = terrain(L, x, y);
+      if (dry && t.ground === 'water' && !f.flying && !has(f, 'swimming')) return false;
+      return !danger(t, f.stats.labels) && !blockedAt(f, x, y, true);
     });
+    // Non-swimmers on dry land step round water when a small turn does it; otherwise they wade in.
+    if (!f.inWater) {
+      for (const o of [0, 0.45, 0.9]) {
+        if (ok(a0 + o * f.side, true)) return a0 + o * f.side;
+        if (o && ok(a0 - o * f.side, true)) return a0 - o * f.side;
+      }
+    }
     for (const o of [0, 0.45, 0.9, 1.35, 1.8, 2.4]) {
       if (ok(a0 + o * f.side)) return a0 + o * f.side;
       if (o && ok(a0 - o * f.side)) return a0 - o * f.side;
@@ -437,12 +447,17 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
   }
 
   // ---------- race ----------
-  const canUse = (f, sc) => sc.need.some((l) => (l === 'light' ? f.stats.weight < 3 : has(f, l)));
+  // No shortcuts: everyone runs the same track, and the obstacles on it suit some legs better than others.
   function raceGoal(f) {
     const pts = L.track.pts, W = L.track.width;
-    if (f.route) {
-      const path = [...f.route.sc.pts, pts[f.route.sc.to]];
-      return path[f.route.i];
+    // Obstacles with a safe lane (stepping stones, a gap, a bridge): line up for it, go through, then carry on.
+    const usesGate = (g) => g && !g.unless.some((l) => has(f, l));
+    const next = L.track.gates[f.cp];
+    if (usesGate(next)) return next.before;
+    const last = L.track.gates[f.lastCp];
+    if (usesGate(last) && f.gateDone !== f.done) {
+      if (Math.hypot(last.after[0] - f.x, last.after[1] - f.y) < 12) f.gateDone = f.done;
+      else return last.after;
     }
     const p = pts[f.cp], q = pts[(f.cp + 1) % N], o = pts[(f.cp - 1 + N) % N];
     const len = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1;
@@ -452,23 +467,6 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
   function raceProgress(f, dt) {
     const pts = L.track.pts, W = L.track.width;
     if ((f.laneIn -= dt) <= 0) { f.lane = R(-0.55, 0.55); f.laneIn = R(2, 4); }
-    if (f.route) {
-      const sc = f.route.sc;
-      const path = [...sc.pts, pts[sc.to]];
-      const g = path[f.route.i];
-      const d = Math.hypot(g[0] - f.x, g[1] - f.y);
-      if (d < (f.route.i === path.length - 1 ? W * 0.6 : 14)) {
-        if (++f.route.i >= path.length) {
-          f.done += sc.to - sc.from;
-          f.lastCp = sc.to;
-          f.cp = (sc.to + 1) % N;
-          f.route = null;
-          if (!f.achievements.shortcut) award(f, 'shortcut');
-          emit('shortcut', { id: f.id, name: sc.name });
-        }
-      } else if (d > 95) { f.route = null; f.cp = (sc.from + 1) % N; } // knocked far away: back to the track
-      return;
-    }
     const p = pts[f.cp], q = pts[(f.cp + 1) % N];
     const d = Math.hypot(p[0] - f.x, p[1] - f.y);
     const past = (f.x - p[0]) * (q[0] - p[0]) + (f.y - p[1]) * (q[1] - p[1]) > 0 && d < W * 1.3;
@@ -477,6 +475,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     f.lastCp = f.cp;
     if (f.cp === 0) {
       const lapTime = state.time - f.lapStart;
+      f.prevLapStart = f.lapStart;
       f.lapStart = state.time;
       if (f.bestLap === null || lapTime < f.bestLap) f.bestLap = lapTime;
       f.lap++;
@@ -486,14 +485,14 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
         f.finishOrder = ++finishCount;
         f.vx = f.vy = 0;
         emit('finish', { id: f.id, order: f.finishOrder });
+        // Comeback: was in last place once the race got going, and still finished in the top half.
+        if (f.wasLast && f.finishOrder <= Math.ceil(fighters.length / 2)) award(f, 'comeback');
         if (state.endAt === null) state.endAt = state.time + RACE.after;
         return;
       }
       emit('lap', { id: f.id, lap: f.lap + 1 });
     }
     f.cp = (f.cp + 1) % N;
-    const sc = !(f.noShortcut > state.time) && L.track.shortcuts.find((s) => s.from === f.lastCp && canUse(f, s));
-    if (sc) f.route = { sc, i: 0 };
   }
   const progress = (f) => {
     if (f.finished) return 1e6 - f.finishOrder;
@@ -540,8 +539,12 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     const wasInWater = f.inWater, wasInLava = f.inLava, wasUp = f.up;
     f.ground = t.ground;
     f.inLava = !fly && t.ground === 'lava' && !(leap && t.groundF?.w <= 12);
-    f.inWater = !fly && (t.ground === 'water' || t.ground === 'shallow');
-    const deep = !fly && t.ground === 'water';
+    f.inWater = !fly && t.ground === 'water';
+    // Water and lava: wading (doesn't belong there) or at home (Swimming in water, Fireproof in lava).
+    const fireproof = has(f, 'fireproof');
+    f.wading = (f.inWater && !swim) || (f.inLava && !fireproof);
+    f.home = (f.inWater && swim) || (f.inLava && fireproof);
+    if (L.freezing && f.inWater && !swim && !has(f, 'warm')) hazard(f, EFFECTS.freezing * dt);
     const onIce = !fly && (t.ground === 'ice' || t.ground === 'thinice');
     f.hidden = Boolean(t.bush) && !fly;
     f.up = Boolean(t.tree) && has(f, 'climbing');
@@ -607,8 +610,7 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     }
 
     let speed = onIce ? stats.iceSpeed : f.inWater && swim ? stats.waterSpeed : stats.speed;
-    if (deep && !swim) speed *= head.haulOut ? 0.8 : EFFECTS.wade;
-    if (!fly && !swim && t.ground === 'shallow') speed *= EFFECTS.shallow;
+    if (f.wading) speed *= head.haulOut && f.inWater ? 0.8 : EFFECTS.wade;
     if (!fly && !leap) {
       if (t.snow) speed *= EFFECTS.snow;
       if (t.log) speed *= EFFECTS.log;
@@ -623,7 +625,6 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     if (legs.flop && !f.inWater) speed *= Math.sin(state.time * 7 + f.maxHp) > 0 ? 1.8 : 0.2; // flop, rest, flop
     if (f.ramming) speed *= head.ram.speed;
     if (headless) speed *= 1.4; // running around like a headless chicken
-    if (f.inLava) speed *= 0.7;
 
     let dir = null;
     if (headless) {
@@ -724,13 +725,21 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     f.side = -f.side;
     f.steerA = null;
     if (f.stuck >= 2) {
-      if (f.route) { f.cp = (f.route.sc.from + 1) % N; f.route = null; f.noShortcut = state.time + 8; }
       if (f.hroute && L.routes.length > 1) {
         const others = L.routes.filter((r) => r !== f.hroute.pts);
         f.hroute = { pts: others[Math.floor(random() * others.length)], i: 0 };
       }
     }
-    if (f.stuck >= 3) { f.wander = state.time + 0.8; f.wanderA = random() * Math.PI * 2; }
+    if (f.stuck >= 3) {
+      // Wander off for a moment, but never straight into lava or a hole.
+      for (let i = 0; i < 12; i++) {
+        const a = random() * Math.PI * 2;
+        const x = f.x + Math.cos(a) * 20, y = f.y + Math.sin(a) * 20;
+        if (danger(terrain(L, x, y), f.stats.labels) || blockedAt(f, x, y, true)) continue;
+        f.wander = state.time + 0.8; f.wanderA = a;
+        break;
+      }
+    }
   }
 
   // Abilities that don't need the target in reach: Yank, Flame Breath, Web Shot.
@@ -992,6 +1001,12 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     });
     let p;
     if (mode === 'race') {
+      // Back 2 checkpoints from the last one passed (undoing a lap if that goes back over the start line).
+      for (let k = Math.min(RACE.setBack, f.done); k > 0; k--) {
+        if (f.lastCp === 0) { f.lap--; f.lapStart = f.prevLapStart ?? f.lapStart; }
+        f.lastCp = (f.lastCp - 1 + N) % N;
+        f.done--;
+      }
       const c = L.track.pts[f.lastCp];
       p = [c[0], c[1]];
       f.cp = (f.lastCp + 1) % N;
@@ -1161,6 +1176,10 @@ export function createBattle(monsters, { random = Math.random, leaders = [], map
     }
     if (mode === 'race') {
       for (const f of living()) raceProgress(f, dt);
+      const running = living();
+      if (state.time > 8 && running.length > 1 && fighters.length > 2) {
+        running.reduce((a, b) => (progress(b) < progress(a) ? b : a)).wasLast = true;
+      }
       // Lapper: a point for every monster you get a whole lap ahead of.
       for (const a of fighters) {
         for (const b of fighters) {

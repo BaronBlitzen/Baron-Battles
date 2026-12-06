@@ -87,10 +87,12 @@ rebuild their monster from new random parts, then watch it fight on its own. **M
   60–75 s for a fast monster.
 - **Brain:** run to the next checkpoint, picking a lane so monsters spread out. Swipe at anyone in reach
   without stopping. Knockback shoves monsters off the racing line or into hazards.
-- **Knocked out:** respawn at your last checkpoint after 3 seconds.
+- **Knocked out:** respawn **2 checkpoints back** from the last one passed, after 3 seconds.
 - **Lapping:** slow monsters get lapped, and the leaders have to fight their way past them.
-- **Obstacles and shortcuts:** gaps, water and narrow spots; shortcuts only leapers, fliers, swimmers or
-  climbers can take (each map lists its own).
+- **Obstacles, no shortcuts** (changed Dec 2026): everyone runs the same track. Each map puts 5 obstacles on
+  it (a random mix from that map's list), and each one suits certain legs better: Leaping, Climbing, Swimming,
+  Fireproof or light monsters get through faster, everyone else slows down or takes the safe lane (stepping
+  stones, the gap in a wall, a bridge).
 - **End:** when the winner finishes, everyone else gets **15 more seconds**. Anyone still racing is placed by
   how far along they got.
 
@@ -134,7 +136,7 @@ rebuild their monster from new random parts, then watch it fight on its own. **M
   monster can earn several. Shown on the TV with an icon after the battle.
   - **Brawl:** 💥 Knockout (+1 each) · 🩸 First Blood (first knockout of the fight) · 🫣 Close Call (finish top 3 with under 10% health) · 🎯 Giant Slayer (knock out the monster leading the scoreboard)
   - **King of the Hill:** 💥 Knockout (+1 each) · 👑 Royal Guard (longest single stay on the hill) · 🚪 Bouncer (shove the most monsters off the hill) · 🔔 At the Bell (on the hill when time runs out)
-  - **Race:** 💥 Knockout (+1 each) · ⏱️ Fastest Lap · 🔁 Lapper (+1 for each monster you lap) · 🦘 Shortcut (use a shortcut)
+  - **Race:** 💥 Knockout (+1 each) · ⏱️ Fastest Lap · 🔁 Lapper (+1 for each monster you lap) · 🔄 Comeback (in last place at some point, then finish in the top half; 3+ racers)
   - **Boss Fight:** 🔨 Body Breaker (+1 each boss body you break) · 🗡️ Final Blow (+2; not given if the boss survives) · 🛡️ Iron Will (never knocked out) · 😤 Bait (the boss chased you the longest)
   - **Team Battle:** 💥 Knockout (+1 each) · ⭐ MVP (most damage in the fight, either team) · 🧍 Last Stand (you were the only one left on your team, and your team still won) · 🛡️ Survivor (never knocked out)
 - **Round 5 counts double.**
@@ -164,10 +166,10 @@ Yes/no, checked by maps and modes. A monster has a label if any of its parts giv
 
 | Label | Meaning |
 |---|---|
-| **Swimming** | Moves well in water (each part says how fast) |
+| **Swimming** | Moves well in water (each part says how fast) and fights better there (see Water and lava) |
 | **Flying** | Flies over gaps, water, lava and sinkholes at full speed; no fall damage |
-| **Leaping** | Hops over gaps, logs, snowdrifts and stepping stones |
-| **Fireproof** | No damage from lava or burning |
+| **Leaping** | Hops over gaps, logs, snowdrifts, narrow lava cracks and stepping stones |
+| **Fireproof** | No damage from lava or burning; moves and fights well in lava (see Water and lava) |
 | **Warm** | No cold slowdown or cold damage on the Arctic, but hurt by Desert heat |
 | **Climbing** | Walks up trees, rock walls and cliffs |
 
@@ -177,6 +179,17 @@ Some parts change other parts:
 2. **Parts that work together**, e.g. Frog head (pull in) + Goat legs (kick away).
 
 **No matching-animal bonus.** There is no Purebred or same-animal bonus: mixing animals is the point.
+
+### Water and lava (Dec 2026)
+All water is **deep** (there is no shallow water any more). Lava works the same way as water, plus heavy damage.
+- **Wading** (in water without Swimming, or in lava without Fireproof): **45% speed** (Walrus head: 80% in
+  water) and **attacks do 30% less damage**.
+- **At home** (Swimming in water, Fireproof in lava): **+15% damage** and **+10% dodge**.
+- **Lava** also does heavy damage every second and sets monsters burning (Fireproof is immune).
+- **Freezing water (Arctic):** monsters without Swimming that aren't Warm take damage every second in it.
+- **Looks:** monsters sit lower in water and lava, with the surface lapping round them (waders sink deeper than
+  swimmers).
+- Non-swimmers step round a pond when a small turn does it, but wade straight in when there's no other way.
 
 ### Effects
 - **Burning:** small damage over a few seconds. Fireproof monsters don't burn.
@@ -204,7 +217,7 @@ Starting values, to be tuned after watching real battles. Some parts are meant t
 **🐢 Turtle**
 - **Head – Snapping Beak:** Attack Damage +1, Knockback −1, Reach short.
   *Lock Jaw:* every few seconds it bites and holds on; the held monster can't move for about 1 second.
-- **Body – Shell:** Health +2, Armor +3, Weight +3, Movement Speed −1, Dodge −1. Head attaches in front.
+- **Body – Shell:** Health +2, Armor +3, Weight +3, Movement Speed −1, Dodge −1, and **10% slower** everywhere. Head attaches in front.
   *Hide in Shell:* once per battle, below 25% health, it pulls in for 3 s: can't move or attack, takes almost no damage.
 - **Legs – Stumpy Feet:** Movement Speed −3 on land, Weight +2. Label **Swimming** (slower than Shark).
   *Planted:* knockback against it is cut by **50%**.
@@ -259,7 +272,7 @@ Starting values, to be tuned after watching real battles. Some parts are meant t
 **🦭 Walrus**
 - **Head – Tusks:** Attack Damage **+4** (most in the game), Attack Speed −3 (very slow). **Piercing:** its bites ignore armor and crack a hiding Shell (full damage).
   *Haul Out:* climbs out of water and holes instantly.
-- **Body – Blubber:** Health **+4** (most in the game), Dodge −2, Weight +3, no armor. Label **Warm**.
+- **Body – Blubber:** Health **+4** (most in the game), Dodge −2, Weight +3, no armor, **10% slower** everywhere. Label **Warm**.
   Heavy, so it almost always cracks thin ice.
 - **Legs – Flippers:** Movement Speed −2 on land (steady, faster than Shark's flop); in water about as fast as
   Frog. Label **Swimming**. *Belly Flop:* when it gets out of the water, it flops onto the nearest monster for a small hit.
@@ -292,25 +305,28 @@ Every map works with every mode. Each lists its features, then its layout per mo
 - **Cacti:** slamming into one does extra slam damage (Frog body still takes none).
 - **Rock walls:** Climbing monsters walk over them; everyone else goes around.
 - **Heat:** Warm monsters are a little slower and take a very small amount of heat-exhaustion damage over time.
-- **Brawl / Team Battle:** open sand, a few cacti and rocks, 2–3 sinkholes.
+- **The whole TV screen is the arena** (a rectangle walled in by canyon), in every mode.
+- **Brawl / Team Battle:** open sand, cacti, rock walls and 3–5 sinkholes spread over the whole screen.
 - **King of the Hill:** the hill is on top of a **mesa** in the middle, with ramps on two sides; Climbers go up the
   walls. Gusts blow monsters off the top.
-- **Race:** a loop through a canyon. Shortcuts: over a rock wall (Climbing) or across a sinkhole field (Leaping or
-  Flying). A gusty stretch pushes racers toward the pits.
+- **Race:** a loop round a canyon rock. Obstacles on the track: sinkholes in a zigzag (Leaping hops over), a rock
+  wall most of the way across (Climbing goes over, others use the gap), cactus slaloms (everyone weaves).
 - **Boss Fight:** open sand with sinkholes; the boss is too heavy for the wind.
 
 **❄️ Arctic**
-- **Ocean all around the edge**, plus **cracks in the ice** and **ponds** of open water. Icy water: Swimmers move
-  well; everyone else is slow and struggles out.
+- **1–3 jagged chunks of land close together, in freezing water** (Brawl, Team, Hill, Boss). Freezing water:
+  Swimmers move well; everyone else wades, and takes damage unless Warm. Crossing between chunks is a risk.
 - **Cold:** monsters that aren't Warm are a little slower and take a very small amount of cold damage over time.
 - **Ice patches:** monsters slide, so knockback sends them much farther. Goat legs don't slide; Penguin parts are faster.
 - **Thin ice:** heavy monsters crack through into the water.
 - **Snowdrifts:** slow everyone walking through; Leaping and Flying go over.
 - **Ice cliffs:** Climbing monsters go over; everyone else goes around.
-- **Brawl / Team Battle:** a frozen lake in the middle with thin ice, snowdrifts and ice cliffs around it.
-- **King of the Hill:** the hill sits on an ice patch.
-- **Race:** a loop around the frozen lake. Shortcuts: across the thin ice, or over an ice cliff (Climbing).
-- **Boss Fight:** on the frozen lake; the boss cracks the ice as it moves, leaving water holes.
+- **Brawl / Team Battle:** an ice patch on the biggest chunk with thin ice in it; snowdrifts, ice cliffs and a
+  water crack on the land.
+- **King of the Hill:** the hill sits on an ice patch in the middle of the biggest chunk.
+- **Race:** a loop round a frozen lake, ocean outside. Obstacles: snowdrifts (Leaping), thin ice (heavy monsters
+  crack through), slippery ice patches, freezing water cracks (Swimming), ice cliffs (Climbing goes over).
+- **Boss Fight:** a big chunk (sometimes with a small one beside it); the boss cracks the ice as it moves, leaving water holes.
 
 **🌲 Forest**
 - **Trees:** block movement; knockback into one = slam damage. **Climbing** monsters can go up a tree: only
@@ -318,34 +334,40 @@ Every map works with every mode. Each lists its features, then its layout per mo
 - **Bushes:** monsters inside are **hidden** and can only be attacked from close range.
 - **Burning bushes:** Dragon or Phoenix fire sets a bush alight for a few seconds, burning anyone inside.
 - **Fallen logs:** Leaping hops over; everyone else climbs over slowly.
-- **Stream:** runs through the map. Swimmers glide along it; others cross slowly or use a small bridge.
-- **Brawl / Team Battle:** a clearing ringed by trees and bushes, the stream along one side.
+- **The whole TV screen is the arena** (walled in by thick woods), in every mode.
+- **Streams and ponds:** 1–2 streams run right across the screen (each with a small bridge) and there are 1–3
+  ponds. Swimmers glide; others wade or use the bridge.
+- **Brawl / Team Battle:** trees, bushes and logs everywhere; streams and ponds kept away from the middle.
 - **King of the Hill:** the hill is a **giant tree stump** in a clearing, with trees close by for climbers to drop from.
-- **Race:** a winding trail between trees. Shortcuts: down the stream (Swimming) or over a log pile (Leaping or Flying).
+- **Race:** a winding trail between trees. Obstacles: fallen logs (Leaping hops over), a stream (Swimming glides,
+  others use the narrow bridge), a tree on one side (Climbing goes over).
 - **Boss Fight:** the boss **knocks trees over** as it moves; falling trees hit monsters underneath.
 
 **🏝️ Island**
-- **1 to 5 islands of different sizes**, laid out at random each battle, with ocean around and between them.
-  The biggest island always has room for everyone. Shallow water between close islands.
-- **Ocean:** swimmers move freely (and can fight from the water); everyone else wades slowly.
+- **2 to 5 islands of different sizes**, laid out at random over the whole screen each battle, with deep ocean
+  around and between them. The biggest island always has room for everyone.
+- **Ocean:** swimmers move freely (and fight better from the water); everyone else wades slowly and hits softer.
 - **Tide:** about every 20 s it comes in and the islands shrink (small ones may go under), then goes back out.
 - **Palm trees:** Climbing monsters can go up them. Slamming into a palm drops a **coconut** that bonks anyone underneath.
 - **Rocky points:** Climbing monsters go over; everyone else goes around.
 - **Brawl / Team Battle:** monsters start spread across the islands; non-swimmers have to wade over to fight.
 - **King of the Hill:** the hill is on one of the smaller islands. At high tide, only swimmers get there easily.
-- **Race:** the loop goes from island to island through shallow crossings. Swimmers can cut straight across open water.
+- **Race:** the loop goes from island to island through deep water. Swimmers are quick in the sea; everyone else wades.
 - **Boss Fight:** the boss starts on the biggest island; its **stomp makes a wave** that washes nearby monsters toward the sea.
 
 **🌋 Lava**
-- **Lava:** standing in it does heavy damage and sets monsters **burning**. Fireproof walks through; Flying crosses over.
+- **Lava:** like deep water (wading is slow and weakens attacks), but it also does heavy damage and sets monsters
+  **burning**. Fireproof is at home in it; Flying crosses over.
 - **Eruptions:** about every 15 s the volcano spits **lava blobs** (a shadow shows where each lands). Each leaves a
   small burning puddle for a few seconds.
 - **Stepping stones:** paths across lava streams. Leaping hops across quickly; everyone else is slow and careful.
 - **Obsidian rocks:** Climbing monsters go over; everyone else goes around.
-- **Brawl / Team Battle:** a round rock platform surrounded by lava, with a few lava cracks inside.
+- **Shape:** a **round** rock platform with lava all around it (Brawl, Team, Hill, Boss).
+- **Brawl / Team Battle:** the round platform with a few lava cracks inside.
 - **King of the Hill:** the hill is a rock island in the middle of a lava lake, reached by stepping stones.
-- **Race:** a loop around the volcano. Shortcut: across a lava stream (Fireproof, Flying, or Leaping on the
-  stones); everyone else takes the long bridge.
+- **Race:** a wide rock loop round the volcano. Obstacles: narrow lava cracks (Leaping hops, Fireproof walks
+  through, others take the stones), wide lava streams (Fireproof only; others take the stones), a big obsidian
+  boulder on one side (Climbing goes over).
 - **Boss Fight:** the boss's stomps **crack the floor**, opening new lava cracks.
 
 ## Art
@@ -389,18 +411,19 @@ Numbers live in `js/games/arena/data.js` (`PARTS`, `EFFECTS`, `HILL`, `RACE`, `B
 - ⚠ **Effects:** burning 4 damage/s for 3 s; lava 22/s; fall 18 damage; heat 0.8/s and cold 0.6/s; Desert gust
   every 9–12 s (1.5 s warning, 2.5 s of wind); Lava eruption every 13–17 s (3–4 blobs, 14 damage, puddle 5 s);
   Island tide every 20 s (islands shrink to 72% for about 5 s); a coconut does 12.
-- ⚠ **Moving:** in water without Swimming, 45% speed (Walrus head 80%); shallows 70%; snowdrifts 50%; logs 40%;
+- ⚠ **Water and lava:** wading 45% speed (Walrus head 80% in water) and 70% damage; at home +15% damage and
+  +10% dodge; freezing water 5/s. Walrus and Turtle bodies 10% slower.
+- ⚠ **Moving:** snowdrifts 50%; logs 40%;
   stepping stones 50% (Leaping 120%). Thin ice cracks under monsters with Weight 4 or more. On ice, knockback slides
   about 3× farther.
 - ⚠ **Abilities:** Yank every 4 s; Flame Breath every 5 s, 7 damage plus burning; Web Shot every 10 s (web 35 health, 3 s before the same monster can be webbed again); Claw Swipe every
   3 s, 6 damage; Antler Guard 3 damage back; Snake poison 3/s for 4 s, up to 4 stacks; Spider venom 2.5/s for 3 s and
   70% speed for 2 s; Phoenix Rebirth burst 14 damage; Fire Trail 5/s; Belly Flop 7 damage. A monster up a tree hits
   50% harder when it drops on someone (once every 4 s).
-- ⚠ **Race:** a loop of 24 checkpoints, about 60–75 s for the winner. Shortcuts per map: Lava – the lava stream
-  (Fireproof, Flying, Leaping); Desert – over the rock wall (Climbing) and the sinkhole field (Leaping, Flying);
-  Arctic – across the thin ice (Flying, Swimming, or Weight under 3) and over the ice cliff (Climbing); Forest – down
-  the stream (Swimming, Flying) and over the log pile (Leaping, Flying); Island – straight across the sea (Swimming,
-  Flying). Flying does **not** go over rock walls or cliffs. Shortcut is +1 once per race.
+- ⚠ **Race:** a loop of 24 checkpoints, about 60–75 s for the winner (tested: 59–71 s). No shortcuts: one
+  obstacle at checkpoints 4, 8, 12, 16 and 20, picked at random from the map's list (see each map). Knocked out =
+  back 2 checkpoints. Flying does **not** go over rock walls or cliffs. Tested edge per obstacle set: Island
+  Swimming ~1.8×, other maps' labels 1.0–1.13× (tune after real play). Comeback replaces Shortcut.
 - ⚠ **Boss:** each body's health = its body part's health × 0.36 × number of players; heads bite for 1.3× damage;
   speed = 75% of its legs' average. Stomp every 8 s. On Island the stomp is a bigger wave. The boss beats about half
   the groups in 75 s.

@@ -96,7 +96,8 @@ export const PARTS = {
     turtle: {
       name: 'Shell', stats: { health: 2, armor: 3, weight: 3, speed: -1, dodge: -1 },
       hideInShell: { below: 0.25, secs: 3, damage: 0.1 },
-      text: 'Very tough. Hides in its shell once when nearly beaten.',
+      speedK: 0.9, // 10% slower everywhere (land, water, ice)
+      text: 'Very tough, but 10% slower. Hides in its shell once when nearly beaten.',
     },
     chicken: {
       name: 'Feathers', stats: { health: -2, weight: -2, speed: 1, attackSpeed: 1, dodge: 1 },
@@ -133,7 +134,8 @@ export const PARTS = {
     },
     walrus: {
       name: 'Blubber', stats: { health: 4, dodge: -2, weight: 3 }, labels: ['warm'],
-      text: 'The most health in the game. Heavy, so it cracks thin ice. Warm.',
+      speedK: 0.9, // 10% slower everywhere (land, water, ice)
+      text: 'The most health in the game, but 10% slower. Heavy, so it cracks thin ice. Warm.',
     },
     dragon: {
       name: 'Dragon Scales', stats: { health: 3, armor: 2, weight: 3, speed: -1 }, labels: ['fireproof'],
@@ -251,8 +253,12 @@ export const EFFECTS = {
   slam: { speed: 110, damage: 0.12, cactus: 2 },
   heat: { speed: 0.85, dps: 0.8 },     // Desert, Warm monsters
   cold: { speed: 0.9, dps: 0.6 },      // Arctic, monsters that aren't Warm
-  wade: 0.45,                          // speed in deep water without Swimming
-  shallow: 0.7,
+  // Water and lava work the same way: a monster that doesn't belong there (no Swimming / no Fireproof)
+  // wades slowly and hits softer; one that belongs there hits harder and dodges more.
+  wade: 0.45,                          // speed while wading (Walrus Haul Out: 0.8 in water)
+  wadeDamage: 0.7,                     // damage dealt while wading
+  home: { damage: 1.15, dodge: 0.1 },  // Swimming in water, Fireproof in lava
+  freezing: 5,                         // Arctic water: damage/s to non-Swimmers that aren't Warm
   snow: 0.5, log: 0.4, stones: 0.5,
   coconut: 12,
 };
@@ -271,7 +277,7 @@ export const MODES = {
   hill: { name: 'King of the Hill', icon: '👑', built: true, text: 'Stand on the glowing hill to score. 75 seconds. Knocked out? Back in 3 s.',
     achievements: ['knockout', 'royalGuard', 'bouncer', 'atTheBell'] },
   race: { name: 'Race', icon: '🏁', built: true, text: '3 laps! Swipe at anyone in reach. Knocked out? Back at your last checkpoint.',
-    achievements: ['knockout', 'fastestLap', 'lapper', 'shortcut'] },
+    achievements: ['knockout', 'fastestLap', 'lapper', 'comeback'] },
   boss: { name: 'Boss Fight', icon: '👹', built: true, text: 'Everyone vs the Head Biologist\'s experiment. Most damage wins. 75 seconds.',
     achievements: ['bodyBreaker', 'finalBlow', 'ironWill', 'bait'] },
   team: { name: 'Team Battle', icon: '🧪', built: true, text: 'Team Petri vs Team Beaker. Last team standing wins: +3 each.',
@@ -285,7 +291,7 @@ export const TEAMS = {
 export const TEAM_WIN_POINTS = 3;
 
 export const HILL = { secs: 75, respawn: 3 };
-export const RACE = { laps: 3, after: 15, respawn: 3, maxSecs: 210 };
+export const RACE = { laps: 3, after: 15, respawn: 3, maxSecs: 210, setBack: 2 }; // setBack: checkpoints lost when knocked out
 export const BOSS = {
   secs: 75, respawn: 3, radius: 34,
   bodyHealth: 0.36,     // each body's health × players (from that body's own health stat)
@@ -308,7 +314,7 @@ export const ACHIEVEMENTS = {
   atTheBell:   { icon: '🔔', name: 'At the Bell', points: 1 },
   fastestLap:  { icon: '⏱️', name: 'Fastest Lap', points: 1 },
   lapper:      { icon: '🔁', name: 'Lapper', points: 1 },
-  shortcut:    { icon: '🦘', name: 'Shortcut', points: 1 },
+  comeback:    { icon: '🔄', name: 'Comeback', points: 1 },
   bodyBreaker: { icon: '🔨', name: 'Body Breaker', points: 1 },
   finalBlow:   { icon: '🗡️', name: 'Final Blow', points: 2 },
   ironWill:    { icon: '🛡️', name: 'Iron Will', points: 1 },

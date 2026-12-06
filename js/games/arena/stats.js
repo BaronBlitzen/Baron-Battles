@@ -31,10 +31,10 @@ export function monsterStats(monster) {
   // Speed on land, in water (swimmers only) and on ice. Legs with `water`/`ice` swap their own speed points.
   const legPoints = legs.stats.speed ?? 0;
   const legLevel = level('legs', 'speed');
-  const speed = value('speed') * legLevel;
+  const speed = value('speed') * legLevel * (body.speedK ?? 1);
   const swimming = labels.has('swimming');
-  let waterSpeed = legs.water !== undefined ? value('speed', legs.water - legPoints) * legLevel : speed * 0.85;
-  let iceSpeed = legs.ice !== undefined ? value('speed', legs.ice - legPoints) * legLevel : speed;
+  let waterSpeed = legs.water !== undefined ? value('speed', legs.water - legPoints) * legLevel * (body.speedK ?? 1) : speed * 0.85;
+  let iceSpeed = legs.ice !== undefined ? value('speed', legs.ice - legPoints) * legLevel * (body.speedK ?? 1) : speed;
   if (body.bellySlide) iceSpeed *= body.bellySlide;
   if (body.inWater) waterSpeed *= body.inWater.speed;
 

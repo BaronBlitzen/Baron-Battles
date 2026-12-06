@@ -2,6 +2,7 @@
 // the monsters, hit numbers, pop pieces, effects and the host's captions.
 import { monsterSprite, SPRITE_W, LAYOUT_CENTER, SPRITE_GROUND } from './sprites.js';
 import { TEAMS, HILL, BOSS, RACE, ANIMALS } from './data.js';
+import { blobR } from './maps.js';
 
 const W = 1152, H = 648;
 const S = 3;           // screen pixels per arena unit
@@ -98,7 +99,6 @@ export function createRenderer(canvas) {
       else if (e.type === 'bodyBreak') { say(`${other?.name ?? 'Someone'} breaks a body! A head goes limp!`); }
       else if (e.type === 'bossDown') say(`${other?.name ?? 'Someone'} lands the final blow! The Experiment is DOWN!`, 999);
       else if (e.type === 'bossWins') say(`Time! The Experiment survives. Most damage: ${f?.name ?? '?'}`, 999);
-      else if (e.type === 'shortcut') { floatOn(f, 'SHORTCUT!', '#b2f2bb', 22); say(`${f.name} takes a shortcut ${e.name}!`); }
       else if (e.type === 'lap') { if (Math.random() < 0.5 || e.lap === RACE.laps) say(`${f.name} starts ${e.lap === RACE.laps ? 'the FINAL lap' : `lap ${e.lap}`}!`, 2); }
       else if (e.type === 'lapped') say(`${other.name} laps ${f.name}!`, 2);
       else if (e.type === 'finish') say(e.order === 1 ? `🏁 ${f.name} WINS THE RACE! 15 seconds left for everyone else!` : `🏁 ${f.name} finishes #${e.order}!`, e.order === 1 ? 3.5 : 2);
@@ -137,6 +137,18 @@ export function createRenderer(canvas) {
   function band(pts, w, color, closed = false, outline = 4) {
     if (outline) strokePath(pts, w * S + outline * 2, INK, closed);
     strokePath(pts, w * S, color, closed);
+  }
+  // Outline of a jagged blob (Arctic land), `dy` screen pixels lower, scaled by `k`.
+  function blobShape(f, dy = 0, k = 1) {
+    ctx.beginPath();
+    const n = f.blob.length;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, r = blobR(f, a) * k;
+      const x = sx(f.x + Math.cos(a) * r), y = sy(f.y + Math.sin(a) * r) + dy;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+    ctx.lineJoin = 'round';
   }
   function along(pts, step, fn, closed = false) {
     const n = closed ? pts.length : pts.length - 1;
@@ -246,13 +258,22 @@ export function createRenderer(canvas) {
     else if (L.map === 'island') sea('#2b8cc4', '#5fb3e0');
     else if (L.map === 'desert') canyon();
     else woods();
+    const wet = L.base === 'water';
     if (L.map === 'lava') platform(CX, CY, rx + 18, ry + 10, look, 26, '#ff922b');
-    else if (L.map === 'arctic') platform(CX, CY, rx + 12, ry + 7, look, 22);
-    else if (L.map !== 'island') {
+    else if (L.map === 'arctic' && !wet) platform(CX, CY, rx + 12, ry + 7, look, 22);
+    else if (L.edge.square) {
+      // The floor fills the screen; a strip of canyon or woods shows round the edge.
+      ctx.fillStyle = look.floor;
+      ctx.fillRect(CX - rx - 4, CY - ry - 3, (rx + 4) * 2, (ry + 3) * 2);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = INK;
+      ctx.strokeRect(CX - rx - 4, CY - ry - 3, (rx + 4) * 2, (ry + 3) * 2);
+      ellipse(CX, CY, rx * 0.75, ry * 0.75, look.inner);
+    } else if (!wet) {
       ellipse(CX, CY, rx + 4, ry + 3, look.floor, 5);
       ellipse(CX, CY, rx * 0.7, ry * 0.7, look.inner);
     }
-    if (L.map !== 'island') pebbles(rx, ry, look);
+    if (!wet) pebbles(rx, ry, look);
     for (const f of L.features) if (!f.gone) groundFeature(f, L, look);
     if (L.track) trackMarks(L);
     if (L.mesa) mesa(L, look);
@@ -277,9 +298,6 @@ export function createRenderer(canvas) {
       if (f.pts) { band(f.pts, f.w, f.style === 'stream' ? '#4dabf7' : deep, false, 3); return; }
       shapeEllipse(f, deep, 4, 0, f.style === 'hole' ? '#e7f5ff' : INK);
       ellipse(sx(f.x) - 4, sy(f.y) - 2, f.r * S * 0.4, f.r * S * SQUASH * 0.25, 'rgba(255,255,255,0.25)');
-    } else if (k === 'shallow') {
-      if (f.pts) band(f.pts, f.w, 'rgba(120, 214, 230, 0.75)', f.closed, 0);
-      else shapeEllipse(f, 'rgba(120, 214, 230, 0.75)');
     } else if (k === 'ice') {
       if (f.pts) band(f.pts, f.w, '#bfe3ff', f.closed, 3);
       else shapeEllipse(f, '#bfe3ff', 4);
@@ -307,7 +325,12 @@ export function createRenderer(canvas) {
       band(f.pts, f.w, '#a5774a', false, 4);
       along(f.pts, 5, (x, y) => { ctx.fillStyle = '#7a5230'; ctx.fillRect(sx(x) - f.w * S / 2, sy(y) - 1, f.w * S, 3); });
     } else if (k === 'floor') {
-      if (f.style === 'island') {
+      if (f.blob) {
+        // A jagged chunk of snowy land: an icy cliff side, then the snow on top.
+        blobShape(f, 16); ctx.fillStyle = look.side; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+        blobShape(f, 0); ctx.fillStyle = look.floor; ctx.fill(); ctx.stroke();
+        blobShape(f, 0, 0.6); ctx.fillStyle = look.inner; ctx.fill();
+      } else if (f.style === 'island') {
         const sand = L.map === 'lava' ? LOOK.lava : LOOK.island;
         shapeEllipse(f, L.map === 'lava' ? '#4a3a37' : '#e8d5a3', 0, L.map === 'lava' ? 0 : 5);
         shapeEllipse(f, sand.floor, 4);
@@ -379,8 +402,8 @@ export function createRenderer(canvas) {
   }
 
   function trackMarks(L) {
-    const { pts, width, shortcuts } = L.track;
-    // Dashed middle line, the chequered start line, and arrows on the shortcuts.
+    const { pts, width } = L.track;
+    // Dashed middle line and the chequered start line.
     ctx.setLineDash([10, 14]);
     strokePath(pts, 2, 'rgba(255,255,255,0.45)', true);
     ctx.setLineDash([]);
@@ -394,12 +417,6 @@ export function createRenderer(canvas) {
         ctx.fillRect(sx(x) - 7 + j * 7, sy(y) - 4, 7, 8);
       }
     }
-    ctx.setLineDash([6, 8]);
-    for (const sc of shortcuts) {
-      const line = [pts[sc.from], ...sc.pts, pts[sc.to]];
-      strokePath(line, 3, 'rgba(178, 242, 187, 0.8)');
-    }
-    ctx.setLineDash([]);
   }
 
   // ---------- things with height, drawn back to front with the monsters ----------
@@ -497,12 +514,14 @@ export function createRenderer(canvas) {
 
   function monster(f, mode) {
     const x = sx(f.x), y = sy(f.y);
-    const deep = !f.flying && (f.inLava || (f.inWater && f.ground === 'water'));
+    // In water or lava the monster sits lower: swimmers float a bit, waders sink deeper.
+    const deep = !f.flying && !f.hole && (f.inLava || f.inWater);
     const lift = f.flying ? 16 + Math.sin(clock * 5 + f.maxHp) * 4 : f.up ? 44 : 0;
-    let sink = f.hole ? 70 : deep ? 34 : 0;
+    const sink = f.hole ? 70 : deep ? (f.home ? 30 : 42) : 0;
     const frame = f.moving && Math.floor(clock * 8 + f.maxHp) % 2 ? 1 : 0;
-    const hop = f.stats.parts.legs.hop && f.moving ? Math.abs(Math.sin(clock * 7 + f.maxHp)) * 16 : 0;
-    const bob = f.moving ? Math.abs(Math.sin(clock * 12 + f.maxHp)) * 5 + hop : (Math.sin(clock * 3 + f.maxHp) + 1) * 1.2;
+    const hop = f.stats.parts.legs.hop && f.moving && !deep ? Math.abs(Math.sin(clock * 7 + f.maxHp)) * 16 : 0;
+    const bob = deep ? (Math.sin(clock * 4 + f.maxHp) + 1) * 2
+      : f.moving ? Math.abs(Math.sin(clock * 12 + f.maxHp)) * 5 + hop : (Math.sin(clock * 3 + f.maxHp) + 1) * 1.2;
     if (f.finished) ctx.globalAlpha = 0.5;
 
     // Shadow, team ring and the player's color ring.
@@ -530,10 +549,13 @@ export function createRenderer(canvas) {
     ctx.globalAlpha = 1;
 
     if (deep) {
+      // The surface laps over the monster's middle, with a ripple ring round it.
+      const wave = Math.sin(clock * 6 + f.maxHp) * 3;
+      ellipse(x, y - 2, 40 + wave, 11, f.inLava ? 'rgba(232, 89, 12, 0.7)' : 'rgba(77, 171, 247, 0.6)');
       ctx.lineWidth = 4;
       ctx.strokeStyle = f.inLava ? '#ffa62b' : '#d0ebff';
       ctx.beginPath();
-      ctx.ellipse(x, y, 44 + Math.sin(clock * 8) * 4, 13, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y, 46 + Math.sin(clock * 8) * 4, 14, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     // Status: burning, poisoned, webbed/slowed, held.
